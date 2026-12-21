@@ -1,5 +1,7 @@
 # Vento — Frontend Progress Tracker (`frontend/`)
 
+> Model tag format on completed items: `- [x] task — *(by: Tool / Model, YYYY-MM-DD)*`
+
 ## Phase 1 — Foundation & Theme 11 Shell
 - [ ] Initialize React + Vite app in `frontend/` (`react-router-dom`, icons)
 - [ ] Create `src/styles/tokens.css` from `agents/specs.md` + `ThemeContext` (Light/Dark)

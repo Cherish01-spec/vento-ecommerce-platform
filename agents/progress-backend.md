@@ -1,5 +1,7 @@
 # Vento — Backend Progress Tracker (`backend/`)
 
+> Model tag format on completed items: `- [x] task — *(by: Tool / Model, YYYY-MM-DD)*`
+
 ## Phase 1 — Foundation & Config
 - [ ] Initialize `backend/package.json` (Express, Mongoose, dotenv, cors, helmet, morgan, zod)
 - [ ] Add `src/config/env.js`, `db.js`, `stripe.js` (nullable when blank), `errorHandler.js`, and `GET /api/health`

@@ -17,3 +17,4 @@ Single entry point for **all** AI models and coding agents (Codex, Antigravity, 
 5. **Safe stock and idempotent orders.** Reserve stock atomically (`stockQty - reservedQty >= qty`), snapshot order/address data, and deduplicate payment confirmations/webhooks.
 6. **Scoped edits and honest verification.** Only touch files required by the active task. Run relevant build/boot/test checks and report exact results (plus anything skipped).
 7. **Sync before stopping.** Update checkboxes in the matching `agents/progress-*.md` file and append an entry to `agents/handoff.md`.
+8. **Model attribution.** Whenever checking off a task in `agents/progress-*.md`, append ` — *(by: <Tool / Model>, YYYY-MM-DD)*` to that line, and include `- **Model:** <Tool / Model>` in every `agents/handoff.md` entry. If your runtime does not expose the exact model ID, write `<Tool> / model-not-exposed` instead of guessing.
