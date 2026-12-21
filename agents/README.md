@@ -3,6 +3,7 @@
 Single entry point for **all** AI models and coding agents (Codex, Antigravity, Claude, Gemini, Cursor, etc.).
 
 ## Read Order
+0. `agents/project-goal.md` — detailed product vision, target users, engineering pillars, non-goals, and definition of done.
 1. `agents/specs.md` — locked decisions, MongoDB schemas, API contract, Theme 11 CSS tokens.
 2. `agents/credentials.md` — seeded RBAC demo accounts and Demo OTP behavior.
 3. `agents/frontend.md` (for `frontend/`) and/or `agents/backend.md` (for `backend/`).
