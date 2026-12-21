@@ -3,9 +3,9 @@
 > Model tag format on completed items: `- [x] task — *(by: Tool / Model, YYYY-MM-DD)*`
 
 ## Phase 1 — Foundation & Config
-- [ ] Initialize `backend/package.json` (Express, Mongoose, dotenv, cors, helmet, morgan, zod)
-- [ ] Add `src/config/env.js`, `db.js`, `stripe.js` (nullable when blank), `errorHandler.js`, and `GET /api/health`
-- [ ] Add starter `src/seed/seedUsers.js` (matching `agents/credentials.md`) and `src/seed/seedData.js`
+- [x] Initialize `backend/package.json` (Express, Mongoose, dotenv, cors, helmet, morgan, zod, cookie-parser, Stripe SDK) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Add `src/config/env.js`, `db.js`, `stripe.js` (nullable when blank), `errorHandler.js`, and `GET /api/health` — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Add starter `src/seed/seedUsers.js` (matching `agents/credentials.md`) and `src/seed/seedData.js` — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 2 — RBAC Auth & Demo OTP
 - [ ] `User` and `OtpSession` (TTL ~5 min) models + `otpService` (`DEMO_MODE` toggle)

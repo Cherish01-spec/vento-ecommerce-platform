@@ -3,10 +3,10 @@
 > Model tag format on completed items: `- [x] task — *(by: Tool / Model, YYYY-MM-DD)*`
 
 ## Phase 1 — Foundation & Theme 11 Shell
-- [ ] Initialize React + Vite app in `frontend/` (`react-router-dom`, icons)
-- [ ] Create `src/styles/tokens.css` from `agents/specs.md` + `ThemeContext` (Light/Dark)
-- [ ] Build `Navbar` (Vento chroma logo, ThemeToggle, `DemoModeBanner`), `Footer`, and base UI kit (`CopyButton`, `Toast`, `Skeleton`, `Modal`)
-- [ ] Connect `GET /api/health` to read `demoMode` and `paymentMode`
+- [x] Initialize React + Vite app in `frontend/` (`react-router-dom`, icons) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Create `src/styles/tokens.css` from `agents/specs.md` + `ThemeContext` (Light/Dark) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Build `Navbar` (Vento chroma logo, ThemeToggle, `DemoModeBanner`), `Footer`, and base UI kit (`CopyButton`, `Toast`, `Skeleton`, `Modal`) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Connect `GET /api/health` to read `demoMode` and `paymentMode` — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 2 — RBAC Auth, `/demo-credentials` & Demo OTP
 - [ ] `/login` (form + compact role boxes linking to `/demo-credentials`) and `/register`

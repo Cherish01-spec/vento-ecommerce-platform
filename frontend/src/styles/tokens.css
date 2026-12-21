@@ -1,0 +1,27 @@
+:root {
+  --vento-pink: #ff007f;
+  --vento-cyan: #00e5ff;
+  --vento-lime: #a3e635;
+  --vento-obsidian: #05050a;
+  --vento-chroma-grad: linear-gradient(120deg, #ff007f 0%, #00e5ff 55%, #a3e635 100%);
+  --bg-page: #f7f8fc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eef1f8;
+  --border-subtle: #dde2ee;
+  --text-primary: #0b0d17;
+  --text-muted: #525b70;
+  --on-cyan: #05050a;
+  --on-lime: #05050a;
+  --on-pink: #ffffff;
+}
+[data-theme="dark"] {
+  --bg-page: #05050a;
+  --bg-surface: #0e101c;
+  --bg-elevated: #171a2b;
+  --border-subtle: #262b44;
+  --text-primary: #f4f6fb;
+  --text-muted: #98a2bd;
+  --on-cyan: #05050a;
+  --on-lime: #05050a;
+  --on-pink: #ffffff;
+}
