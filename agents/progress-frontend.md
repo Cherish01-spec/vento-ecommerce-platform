@@ -1,0 +1,30 @@
+# Vento — Frontend Progress Tracker (`frontend/`)
+
+## Phase 1 — Foundation & Theme 11 Shell
+- [ ] Initialize React + Vite app in `frontend/` (`react-router-dom`, icons)
+- [ ] Create `src/styles/tokens.css` from `agents/specs.md` + `ThemeContext` (Light/Dark)
+- [ ] Build `Navbar` (Vento chroma logo, ThemeToggle, `DemoModeBanner`), `Footer`, and base UI kit (`CopyButton`, `Toast`, `Skeleton`, `Modal`)
+- [ ] Connect `GET /api/health` to read `demoMode` and `paymentMode`
+
+## Phase 2 — RBAC Auth, `/demo-credentials` & Demo OTP
+- [ ] `/login` (form + compact role boxes linking to `/demo-credentials`) and `/register`
+- [ ] `/demo-credentials` (copyable ID/Password per role + "Use on Login")
+- [ ] `/verify-otp` (6-digit input, timer, resend, copyable Demo OTP box)
+- [ ] `AuthContext` + role-based route guards
+
+## Phase 3 — Multi-Category Catalog & Variants
+- [ ] `Home` showcase + `Catalog` (URL-synced search, category, brand, price, dynamic attribute filters, sort, pagination)
+- [ ] `ProductDetail` (gallery, live SKU variant picker, compare-at price, stock badges)
+
+## Phase 4 — Cart, Coupons & Dual-Mode Checkout
+- [ ] Guest cart (`localStorage`) + `CartContext` + `POST /api/cart/merge` after OTP login
+- [ ] `Cart`, `Checkout` (addresses, coupon input, Stripe Sandbox / `DEMO_SIM` modal / COD), `OrderSuccess`
+
+## Phase 5 — Orders, Wishlist, Reviews & Dashboards
+- [ ] `Orders` (tracking, cancel, PDF invoice download), `Wishlist`, `Account` (addresses), verified-purchase reviews UI
+- [ ] Staff views: `InventoryStaff` (low-stock alerts, stock edits) & `OrdersManage`
+- [ ] Admin views: `ProductsAdmin`, `CouponsAdmin`, `UsersAdmin`, `Analytics` charts
+
+## Phase 6 — QA & Release Polish
+- [ ] Responsive + Light/Dark audit (390px, 768px, 1280px+)
+- [ ] Production build check (`npm run build`) and README screenshots
