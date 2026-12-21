@@ -50,3 +50,45 @@ Append a short entry after every session so every AI and you always know what fi
 - **Proxy check** — `$env:NODE_ENV='test'; $env:DEMO_MODE='true'; $env:MONGODB_URI=''; $env:STRIPE_SECRET_KEY=''; $env:STRIPE_WEBHOOK_SECRET=''; $env:PORT='5000'; (Start-Process node -ArgumentList '../backend/src/index.js' -WindowStyle Hidden -PassThru).Id`. `node node_modules/.checks/online.cjs` passed real proxied demo health and simulated Stripe, COD-only and malformed responses. Stopped both test servers.
 - **Clean build** — `npm.cmd ci --no-fund` removed temporary tooling and checks, installed 25 packages and reported zero vulnerabilities. `npm.cmd run build` passed with 2,250 modules and zero errors. `Test-Path -LiteralPath public` returned False.
 - **Next Step:** Build login, registration and demo credentials UI, then OTP verification and role guards as the auth API becomes available.
+
+---
+## Phase 3A — Backend RBAC Auth & Demo OTP
+- **Date / Area:** 2026-12-21 — `backend`
+- **Model:** Codex / GPT-6
+- **Completed:** All three backend auth tasks. Registration creates customers only. Added bcryptjs (replaces planned scrypt), IP/email throttling, single-use hashed OTPs and pending tokens, role inheritance, demo isolation, SMTP delivery and repeatable demo seeding. JWT and OTP secrets must be distinct, non-placeholder values of at least 32 characters. No `.env` created.
+- **Files Changed:** `backend/{.env.example,package.json,package-lock.json}`, `src/app.js`, config (env/db), models (User/OtpSession), middleware (auth/requireRole), controllers/auth, routes/auth, services (password/session/otpService), seed (seedUsers/seedData), tests (auth/bootstrap), `agents/progress-backend.md`, `agents/handoff.md`. Removed empty model/service placeholders.
+- **Frontend contract:** Under `/api/auth`, POST register with `{name,email,password}`, then login with `{email,password}`. Login and resend-otp (`{pendingToken}`) return `data.{pendingToken,expiresAt,demoOtp?}`. Replace the token on resend after 60s. Verify-otp takes `{pendingToken,otp}` with six digits as a string. Five failures exhaust the challenge. Verification sets an eight-hour HttpOnly cookie and returns `data.user`, also available via GET me. POST logout revokes prior sessions. GET `/api/demo/credentials` returns `data.credentials[]` (role, email, password) only in demo mode.
+- **Verified** (PowerShell in `backend/`) — `npm.cmd install --save-exact --no-fund bcryptjs jsonwebtoken express-rate-limit nodemailer`. Temporary local MongoDB via `New-Item -ItemType Directory -Path node_modules/vento-auth-db` and `Start-Process -FilePath mongod.exe -ArgumentList '--bind_ip 127.0.0.1 --port 37282 --dbpath node_modules/vento-auth-db --logpath node_modules/vento-auth-db/mongo.log' -PassThru -WindowStyle Hidden`.
+- **Integration:** `$env:TEST_MONGODB_URI='mongodb://127.0.0.1:37282/vento_test'; $env:TEST_DEMO_MODE='true'; npm.cmd test` passed 13/13. `$env:TEST_DEMO_MODE='false'; node --test test/auth.test.js` passed 4/4. Covered 400/401/403, role changes, disabled accounts, logout replay, TTL, concurrent verification, cooldown/rotation, failure cap and demo-off isolation. SMTP success and failure used a mocked transport. No external delivery tested.
+- **Seed and cleanup:** With process-only random secrets and the local `vento_seed_test` database, `npm.cmd run seed` twice with demo on left three users and zero plaintext password fields. `$env:DEMO_MODE='false'; npm.cmd run seed` wrote nothing. MongoDB shut down cleanly. In a fresh shell `npm.cmd ci --no-fund` reported zero vulnerabilities and removed temporary data. `npm.cmd test` passed seven bootstrap checks without a DB, with integration tests gated by `TEST_MONGODB_URI`. `git diff --check` passed.
+- **Next Step:** Build Category, Product and ProductVariant schemas and indexes, then public catalog search, filters, sorting and pagination.
+
+---
+## Demo database setup
+- **Date / Area:** 2026-12-21 — `both`
+- **Model:** Codex / GPT-6
+- **Completed:** Selected the `vento` database on the configured Atlas cluster and seeded all three demo roles. No new implementation tasks.
+- **Files Changed:** Local ignored `backend/.env` (database path only) and `agents/handoff.md`.
+- **Verified:** `npm.cmd run seed` in `backend/` succeeded. Started `node --watch src/index.js` in `backend/` and `node node_modules/vite/bin/vite.js --strictPort` in `frontend/`. A Node fetch smoke test through localhost:5173 confirmed HTTP 200, demo mode, DEMO_SIM and successful login, OTP, me and logout for CUSTOMER, STAFF and ADMIN. Atlas contained three active demo users.
+- **Next Step:** Connect the frontend auth screens to the verified endpoints. Catalog data remains unseeded until the catalog models exist.
+
+---
+## Phase 3B — Frontend RBAC, demo credentials and OTP
+- **Date / Area:** 2026-12-21 — `frontend`
+- **Model:** Codex / GPT-6
+- **Completed:** Checked all four frontend auth items. Added cookie session hydration via `/api/auth/me`, inherited role guards, login, registration, demo-only copy and prefill, six-digit verification, expiry, resend with token rotation, role redirects and account logout. Passwords and pending challenges stay in memory. Refresh during OTP restarts login. Inventory and Analytics are protected landing pages pending dashboard implementation.
+- **Files Changed:** `frontend/src/{main,App,AuthContext}.jsx`, `components/{Shell,ui}.jsx`, `auth/{AccessForm,Account,DemoCredentials,SignInFlow,VerifyOtp}.jsx`, `auth/{api,roles}.js`, `styles/auth.css`, `agents/progress-frontend.md`, `agents/handoff.md`.
+- **Verified** in `frontend/` — `npm.cmd install --prefix node_modules/.checks --no-save --package-lock=false --no-audit --no-fund playwright-core`, `npm.cmd run build`, then `node node_modules/.checks/auth.cjs`. Headless Chrome intercepted all requests, reading the build from disk and mocking API responses. Registration, copy/prefill, OTP errors, cooldown, resend, expiry, redirects for all roles, session restoration, denied routes, demo-off isolation, logout and 320–1280px layout checks passed. No servers started or live API calls made, per manual startup preference.
+- **Clean build** — `npm.cmd ci --no-fund` removed the temporary browser harness and reported zero vulnerabilities. `npm.cmd run build` passed with 2,259 modules and no errors. `Test-Path public` returned False.
+- **Next Step:** After manual startup, smoke-test the real cookie flow at `http://localhost:5173/login`. Next implementation phase covers catalog and variant models, search, filters and product detail.
+
+---
+## Phase 3C — Backend catalog and dynamic SKU variants
+- **Date / Area:** 2026-12-21 — `backend`
+- **Model:** Codex / GPT-6
+- **Completed:** Both Phase 3 checkboxes. Seeded Atlas `vento` with 4 departments, 12 subcategories, 16 products and 41 SKUs. Prices use positive integer cents. Public reviews read verified purchases only. Review writes and purchase validation remain scheduled for Phase 5.
+- **Files Changed:** `backend/src/app.js`, `config/db.js`, `models/{Category,Product,ProductVariant,Review}.js`, `seed/{catalog,seedData}.js`, `routes/catalog.js`, `controllers/catalog.js`, `services/catalogService.js`, `backend/test/catalog.test.js`, `agents/progress-backend.md`, `agents/handoff.md`.
+- **Frontend contract:** Under `/api`, GET `categories` returns `data.categories[]` with nested children and attribute templates. GET `products` returns `data.{products,page,pageSize,total,totalPages}` (12/page). Use category slug or ID, inclusive minPrice/maxPrice in cents, q, brand, inStock=true/false, attrs as `color:Black,size:L` or URL-encoded JSON with string or array values. All filters apply to the same SKU. Sort by newest, relevance, name, rating, price_asc or price_desc. Prices sort by the lowest matching price. GET `products/:slug` returns `data.product` with all active options, availableQty and stockStatus. GET `products/:id/reviews` returns paged `data.reviews`.
+- **Verified:** From `backend/`, `npm.cmd run seed -- --catalog-only --preview` and `npm.cmd run seed -- --catalog-only` succeeded without seeding users. Compared all catalog documents before/after another `node src/seed/seedData.js --catalog-only` and found no changes. Confirmed unique indexes, text index and 42 external DummyJSON image URLs. The demo photos are representative and shared across product options.
+- **Live checks:** At user request used Atlas, `npm.cmd start` in backend (clean boot on 5000) and `npm.cmd run preview -- --port 5173 --strictPort` in frontend (existing build only). In backend, `$env:TEST_CATALOG_URL='http://localhost:5000'; node --test test/catalog.test.js` and `$env:TEST_CATALOG_URL='http://localhost:5173'; node --test test/catalog.test.js` each passed 7/7. Tests included 400/404 responses, parent filtering, text search, same-SKU matches, sort and pagination. No reviews were seeded. Stopped both processes after testing and confirmed both ports free.
+- **Next Step:** Connect the frontend catalog and variant picker to the seeded API. Keep server startup manual unless requested.

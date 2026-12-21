@@ -29,7 +29,7 @@ export function ToastProvider({ children }) {
   );
 }
 
-export function CopyButton({ value, label = 'Copy', success = 'Copied' }) {
+export function CopyButton({ value, label = 'Copy', success = 'Copied', ariaLabel }) {
   const notify = useToast();
   const [state, setState] = useState('idle');
   useEffect(() => {
@@ -50,7 +50,7 @@ export function CopyButton({ value, label = 'Copy', success = 'Copied' }) {
 
   return (
     <>
-      <button className="action" type="button" onClick={copy}>
+      <button className="action" type="button" aria-label={ariaLabel} onClick={copy}>
         {state === 'copied' ? <><Check />{success}</> : <><Copy />{label}</>}
       </button>
       {state === 'manual' && (

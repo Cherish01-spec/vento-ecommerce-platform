@@ -9,10 +9,10 @@
 - [x] Connect `GET /api/health` to read `demoMode` and `paymentMode` — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 2 — RBAC Auth, `/demo-credentials` & Demo OTP
-- [ ] `/login` (form + compact role boxes linking to `/demo-credentials`) and `/register`
-- [ ] `/demo-credentials` (copyable ID/Password per role + "Use on Login")
-- [ ] `/verify-otp` (6-digit input, timer, resend, copyable Demo OTP box)
-- [ ] `AuthContext` + role-based route guards
+- [x] `/login` (form + compact role boxes linking to `/demo-credentials`) and `/register` — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] `/demo-credentials` (copyable ID/Password per role + "Use on Login") — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] `/verify-otp` (6-digit input, timer, resend, copyable Demo OTP box) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] `AuthContext` + role-based route guards — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 3 — Multi-Category Catalog & Variants
 - [ ] `Home` showcase + `Catalog` (URL-synced search, category, brand, price, dynamic attribute filters, sort, pagination)

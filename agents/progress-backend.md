@@ -8,13 +8,13 @@
 - [x] Add starter `src/seed/seedUsers.js` (matching `agents/credentials.md`) and `src/seed/seedData.js` — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 2 — RBAC Auth & Demo OTP
-- [ ] `User` and `OtpSession` (TTL ~5 min) models + `otpService` (`DEMO_MODE` toggle)
-- [ ] Routes: `/register`, `/login`, `/verify-otp`, `/resend-otp`, `/logout`, `/me` + `auth.js` & `requireRole`
-- [ ] `GET /api/demo/credentials` (`404` when `DEMO_MODE=false`)
+- [x] `User` and `OtpSession` (TTL ~5 min) models + `otpService` (`DEMO_MODE` toggle) — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Routes: `/register`, `/login`, `/verify-otp`, `/resend-otp`, `/logout`, `/me` + `auth.js` & `requireRole` — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] `GET /api/demo/credentials` (`404` when `DEMO_MODE=false`) — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 3 — Catalog & Dynamic Variants
-- [ ] `Category`, `Product`, `ProductVariant` models + indexes
-- [ ] Public catalog routes (nested categories, text search, dynamic attribute filters, sort, pagination)
+- [x] `Category`, `Product`, `ProductVariant` models + indexes — *(by: Codex / GPT-6, 2026-12-21)*
+- [x] Public catalog routes (nested categories, text search, dynamic attribute filters, sort, pagination) — *(by: Codex / GPT-6, 2026-12-21)*
 
 ## Phase 4 — Cart, Coupons, Reservations & Payments
 - [ ] `Cart`, `Wishlist`, `Address`, `Coupon`, `StockReservation`, `Order`, `Payment`, `Review` models

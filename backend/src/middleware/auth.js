@@ -1,0 +1,15 @@
+import { env } from '../config/env.js';
+import { User } from '../models/User.js';
+import { readSession } from '../services/session.js';
+import { ApiError } from './errorHandler.js';
+
+export async function auth(req, res, next) {
+  const session = readSession(req);
+  const user = session && await User.findOne({
+    _id: session.sub, authVersion: session.version, isActive: true,
+    ...(!env.DEMO_MODE && { isDemo: false }),
+  });
+  if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+  req.user = user;
+  next();
+}

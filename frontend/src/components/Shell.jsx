@@ -1,5 +1,6 @@
-import { ArrowUp, ChevronDown, FlaskConical, Menu, Moon, Search, Sun, WifiOff } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowUp, ChevronDown, FlaskConical, Menu, Moon, Search, Sun, UserRound, WifiOff } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../AuthContext';
 import { useTheme } from '../ThemeContext';
 import light from '../assets/vento-logo-light.svg';
 import dark from '../assets/vento-logo-dark.svg';
@@ -27,6 +28,7 @@ export function DemoModeBanner({ demoMode }) {
 
 export function Navbar({ health, open }) {
   const { theme } = useTheme();
+  const { user, loading } = useAuth();
   return (
     <header id="top">
       <DemoModeBanner demoMode={health.demoMode} />
@@ -35,7 +37,7 @@ export function Navbar({ health, open }) {
           <img src={theme === 'dark' ? dark : light} alt="Vento" />
         </Link>
         <div className="links">
-          <Link to="/" aria-current="page">Home</Link>
+          <NavLink to="/" end>Home</NavLink>
           <button onClick={() => open('Categories')}>Categories <ChevronDown size={15} /></button>
           <button onClick={() => open('About Vento')}>About</button>
         </div>
@@ -44,6 +46,12 @@ export function Navbar({ health, open }) {
             <Search size={19} /><span>Search Vento</span><kbd>/</kbd>
           </button>
           <ThemeToggle />
+          {loading ? <Skeleton width="44px" height="44px" /> : (
+            <Link className="account-link" to={user ? '/account' : '/login'}
+              aria-label={user ? 'My account' : 'Log in'}>
+              <UserRound size={19} /><span>{user ? 'Account' : 'Log in'}</span>
+            </Link>
+          )}
           <button className="round menu" onClick={() => open('Menu')} aria-label="Open menu"><Menu /></button>
         </div>
       </nav>

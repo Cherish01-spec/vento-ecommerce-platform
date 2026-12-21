@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { RequireRole } from './AuthContext';
+import { SignInFlow } from './auth/SignInFlow';
+import { AccessForm } from './auth/AccessForm';
+import { DemoCredentials } from './auth/DemoCredentials';
+import { VerifyOtp } from './auth/VerifyOtp';
+import { Account } from './auth/Account';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search } from 'lucide-react';
 import { Navbar, Footer, StoreStatus } from './components/Shell';
 import { Modal, CopyButton } from './components/ui';
@@ -58,12 +64,20 @@ function CollectionList({ searchable, choose }) {
 
 export default function App() {
   const health = useHealth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const current = collections.find(item => item.slug === params.get('collection')) ?? collections[0];
   const [panel, open] = useState(null);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+    open(null);
+  }, [pathname]);
+
+  useEffect(() => {
     function shortcut(event) {
+      if (event.target.matches?.('input, textarea, [contenteditable]')) return;
       if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !panel) {
         event.preventDefault();
         open('Search');
@@ -78,7 +92,7 @@ export default function App() {
   }
 
   function choose(item) {
-    select(item);
+    navigate('/?collection=' + item.slug);
     open(null);
     window.scrollTo(0, 0);
   }
@@ -86,19 +100,41 @@ export default function App() {
   return (
     <>
       <Navbar health={health} open={open} />
-      <main className="wrap">
-        <Spotlight current={current} select={select} explore={() => open('Preview')} />
-        <section className="categories" aria-labelledby="categories">
-          <h2 id="categories">Explore categories</h2>
-          <div className="tiles">
-            {collections.map(item => (
-              <button key={item.slug} className={'tile ' + item.slug} onClick={() => choose(item)}>
-                {item.category}<ArrowUpRight /><img src={item.image} alt="" />
-              </button>
-            ))}
-          </div>
-        </section>
-      </main>
+      <Routes>
+        <Route path="/" element={
+          <main className="wrap">
+            <Spotlight current={current} select={select} explore={() => open('Preview')} />
+            <section className="categories" aria-labelledby="categories">
+              <h2 id="categories">Explore categories</h2>
+              <div className="tiles">
+                {collections.map(item => (
+                  <button key={item.slug} className={'tile ' + item.slug} onClick={() => choose(item)}>
+                    {item.category}<ArrowUpRight /><img src={item.image} alt="" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          </main>
+        } />
+        <Route element={<main className="auth-page"><Outlet /></main>}>
+          <Route element={<SignInFlow health={health} />}>
+            <Route path="/login" element={<AccessForm key="login" />} />
+            <Route path="/register" element={<AccessForm key="register" register />} />
+            <Route path="/demo-credentials" element={<DemoCredentials />} />
+            <Route path="/verify-otp" element={<VerifyOtp />} />
+          </Route>
+          <Route element={<RequireRole role="CUSTOMER" />}>
+            <Route path="/account" element={<Account />} />
+          </Route>
+          <Route element={<RequireRole role="STAFF" />}>
+            <Route path="/dashboard/inventory" element={<Account title="Inventory" />} />
+          </Route>
+          <Route element={<RequireRole role="ADMIN" />}>
+            <Route path="/dashboard/analytics" element={<Account title="Analytics" />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
       <Footer health={health} open={open} />
       {panel && (
         <Modal key={panel} title={panel === 'Preview' ? current.name : panel} onClose={() => open(null)}>

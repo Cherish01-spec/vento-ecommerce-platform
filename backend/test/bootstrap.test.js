@@ -3,10 +3,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
+import { randomBytes } from 'node:crypto';
 
 const settings = {
   ...process.env,
   NODE_ENV: 'test',
+  JWT_SECRET: randomBytes(32).toString('hex'),
+  OTP_PEPPER: randomBytes(32).toString('hex'),
   PORT: '0',
   CLIENT_URL: 'http://localhost:5173',
   MONGODB_URI: process.env.TEST_MONGODB_URI ?? '',
@@ -46,6 +49,15 @@ test('blank keys select the simulator and HTTP errors use the API envelope', asy
   assert.equal(missing.status, 404);
   assert.equal((await missing.json()).error.code, 'NOT_FOUND');
 
+  const demo = await fetch(base + '/api/demo/credentials');
+  assert.equal(demo.headers.get('cache-control'), 'no-store');
+  assert.equal((await demo.json()).data.credentials.length, 3);
+  assert.equal((await fetch(base + '/api/auth/me')).status, 401);
+  const invalid = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  });
+  assert.equal(invalid.status, 400);
+
   const malformed = await fetch(base + '/api/health', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{',
   });
@@ -76,6 +88,21 @@ test('sandbox credentials select Stripe independently of demo mode', async t => 
   });
 });
 
+test('missing, placeholder or shared auth secrets prevent startup', () => {
+  for (const overrides of [
+    { OTP_PEPPER: '' },
+    { JWT_SECRET: 'replace-with-strong-random-string' },
+    { OTP_PEPPER: settings.JWT_SECRET },
+  ]) {
+    const result = spawnSync(process.execPath, ['src/config/env.js'], {
+      env: { ...settings, ...overrides }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Invalid environment settings/);
+    assert.ok(!result.stderr.includes(settings.JWT_SECRET));
+  }
+});
+
 test('invalid or incomplete Stripe settings fail without logging credentials', () => {
   for (const key of ['unsupported_placeholder', 'sk_test_unpaired']) {
     const result = spawnSync(process.execPath, ['src/config/env.js'], {
@@ -89,7 +116,7 @@ test('invalid or incomplete Stripe settings fail without logging credentials', (
 
 test('seed preview is gated by demo mode and omits passwords', () => {
   for (const enabled of [true, false]) {
-    const result = spawnSync(process.execPath, ['src/seed/seedData.js'], {
+    const result = spawnSync(process.execPath, ['src/seed/seedData.js', '--preview'], {
       env: { ...settings, DEMO_MODE: String(enabled) }, encoding: 'utf8',
     });
     assert.equal(result.status, 0);
