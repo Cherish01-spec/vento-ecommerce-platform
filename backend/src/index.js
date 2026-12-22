@@ -6,7 +6,7 @@ import { startCleanup } from './jobs/cleanupReservations.js';
 
 export default app;
 
-if (!process.env.VERCEL) {
+async function startServer() {
   try {
     await connectDb();
     const server = app.listen(env.PORT);
@@ -28,4 +28,8 @@ if (!process.env.VERCEL) {
     await disconnectDb();
     process.exitCode = 1;
   }
+}
+
+if (!process.env.VERCEL) {
+  startServer();
 }
