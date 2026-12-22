@@ -31,6 +31,9 @@ function publicError(error) {
   if (error.name === 'CastError' || error.name === 'ValidationError' || error instanceof URIError) {
     return new ApiError(400, 'VALIDATION_ERROR', 'Invalid request.');
   }
+  if (error.name === 'MongooseServerSelectionError' || error.name === 'MongoServerSelectionError' || error.code === 'MISSING_MONGODB_URI') {
+    return new ApiError(503, 'DB_UNAVAILABLE', 'Database connection failed. Verify MONGODB_URI and Atlas Network Access (0.0.0.0/0).');
+  }
   if (error.code === 11000) {
     return new ApiError(409, 'CONFLICT', 'Record already exists.');
   }

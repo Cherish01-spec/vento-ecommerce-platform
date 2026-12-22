@@ -5,6 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
+import { connectDb } from './config/db.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
@@ -32,9 +33,24 @@ app.use(cookieParser());
 app.get('/', (req, res) => {
   res.json({ ok: true, data: { service: 'vento-api', health: '/api/health' } });
 });
-app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }), webhook);
+app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res, next) => {
+  try {
+    await connectDb();
+    return webhook(req, res, next);
+  } catch (error) {
+    return next(error);
+  }
+});
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRouter);
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDb();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.use('/api/auth', authRouter);
 // Compress public catalogue JSON only. Leave sessions, private data and webhooks alone.
 app.use(['/api/categories', '/api/products'], compression({
