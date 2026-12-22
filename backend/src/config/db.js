@@ -31,10 +31,16 @@ export async function connectDb() {
 
   if (!cached.promise) {
     cached.promise = (async () => {
-      await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-      const models = [User, OtpSession, Category, Product, ProductVariant, Review,
-        Cart, Wishlist, Address, Coupon, StockReservation, Order, Payment];
-      await Promise.all(models.map(model => model.init()));
+      const skipRuntimeIndexSync = env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+      await mongoose.connect(env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 5000,
+        autoIndex: !skipRuntimeIndexSync,
+      });
+      if (!skipRuntimeIndexSync) {
+        const models = [User, OtpSession, Category, Product, ProductVariant, Review,
+          Cart, Wishlist, Address, Coupon, StockReservation, Order, Payment];
+        await Promise.all(models.map(model => model.init()));
+      }
       cached.ready = true;
       console.info('MongoDB connected.');
       return mongoose.connection;

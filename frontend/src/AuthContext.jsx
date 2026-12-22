@@ -1,16 +1,16 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { request } from './auth/api';
+import { clearSessionToken, getSessionToken, request, setSessionToken } from './auth/api';
 import { canAccess, roles } from './auth/roles';
 import { Skeleton } from './components/ui';
 
 export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
-// A hint only. The HTTP-only cookie and /auth/me still determine identity and roles.
-// Existing installations have a stored theme but no hint. Check them once on upgrade.
+// A hint only. The HTTP-only cookie or bearer session token + /auth/me determine identity and roles.
 const sessionKey = 'vento.checkSession';
 function shouldCheckSession() {
+  if (getSessionToken()) return true;
   try {
     const hint = localStorage.getItem(sessionKey);
     return hint === null ? localStorage.getItem('vento.theme') !== null : hint === '1';
@@ -38,7 +38,10 @@ export function AuthProvider({ children }) {
         rememberSession(true);
         setUser(canAccess(data.user?.role, 'CUSTOMER') ? data.user : null);
       } catch (error) {
-        if (active && error.status === 401) rememberSession(false);
+        if (active && error.status === 401) {
+          clearSessionToken();
+          rememberSession(false);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -57,6 +60,7 @@ export function AuthProvider({ children }) {
         if (active) setUser(canAccess(data.user?.role, 'CUSTOMER') ? data.user : null);
       } catch (error) {
         if (active && error.status === 401) {
+          clearSessionToken();
           rememberSession(false);
           setUser(null);
         }
@@ -70,8 +74,9 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   async function verify(pendingToken, otp) {
-    const { user: verified } = await request('auth/verify-otp', { pendingToken, otp });
+    const { user: verified, sessionToken } = await request('auth/verify-otp', { pendingToken, otp });
     if (!canAccess(verified?.role, 'CUSTOMER')) throw new Error('Unrecognized account role.');
+    if (sessionToken) setSessionToken(sessionToken);
     rememberSession(true);
     setUser(verified);
   }
@@ -82,6 +87,7 @@ export function AuthProvider({ children }) {
     } catch (error) {
       if (error.status !== 401) throw error;
     }
+    clearSessionToken();
     rememberSession(false);
     setUser(null);
   }

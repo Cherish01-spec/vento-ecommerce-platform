@@ -6,7 +6,7 @@ export function hashPassword(password) {
 }
 
 // Run the same expensive comparison for unknown or disabled accounts.
-const fallbackHash = hashPassword(randomBytes(32).toString('hex'));
+const fallbackHash = bcrypt.hash(randomBytes(32).toString('hex'), 10);
 
 export async function matchesPassword(password, hash) {
   return bcrypt.compare(password, hash ?? await fallbackHash);

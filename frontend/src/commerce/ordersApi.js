@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiUrl, request } from '../auth/api';
+import { apiUrl, getSessionToken, request } from '../auth/api';
 
 const productMetaCache = new Map();
 const pendingLookups = new Map();
@@ -100,9 +100,11 @@ export function useResolvedOrderItems(items) {
 }
 
 export async function downloadOrderInvoice(orderNumber) {
+  const token = getSessionToken();
   const response = await fetch(apiUrl('orders/' + encodeURIComponent(orderNumber) + '/invoice'), {
     credentials: 'include',
     cache: 'no-store',
+    ...(token && { headers: { Authorization: `Bearer ${token}` } }),
   });
   if (!response.ok) {
     let message = 'Could not download invoice.';

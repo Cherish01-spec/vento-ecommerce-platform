@@ -8,9 +8,9 @@ export async function auth(req, res, next) {
   const user = session && await User.findOne({
     _id: session.sub, authVersion: session.version, isActive: true,
     ...(!env.DEMO_MODE && { isDemo: false }),
-  });
+  }).select('_id name email role isDemo authVersion').lean();
   if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
-  req.user = user;
+  req.user = { ...user, id: String(user._id) };
   next();
 }
 

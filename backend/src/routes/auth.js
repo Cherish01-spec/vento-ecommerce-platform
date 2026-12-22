@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { auth } from '../middleware/auth.js';
@@ -32,7 +32,8 @@ const throttle = (limit, keyGenerator) => rateLimit({
 export const authRouter = Router();
 authRouter.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  if (req.method === 'POST' && req.get('origin') && req.get('origin') !== env.CLIENT_URL) {
+  const origin = req.get('origin');
+  if (req.method === 'POST' && origin && !env.CORS_ORIGINS.includes(origin)) {
     throw new ApiError(403, 'FORBIDDEN', 'Untrusted request origin.');
   }
   empty.parse(req.query);
@@ -41,7 +42,7 @@ authRouter.use((req, res, next) => {
 
 const customer = [auth, requireRole('CUSTOMER')];
 const byIp = throttle(60);
-const byEmail = throttle(10, req => req.body.email);
+const byEmail = throttle(20, req => `${ipKeyGenerator(req.ip)}:${req.body.email}`);
 
 authRouter.post('/register', byIp, validate({
   name: z.string().trim().min(1).max(100),

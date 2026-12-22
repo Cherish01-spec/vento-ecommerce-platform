@@ -26,9 +26,9 @@ async function currentUser(session) {
   const user = await User.findOne({
     _id: session.userId, authVersion: session.authVersion, isActive: true,
     ...(!env.DEMO_MODE && { isDemo: false }),
-  });
+  }).select('_id name email role isDemo authVersion').lean();
   if (!user) throw invalid();
-  return user;
+  return { ...user, id: String(user._id) };
 }
 
 async function emailCode(email, code) {
@@ -94,7 +94,7 @@ export async function resendOtp(pendingToken) {
 export async function verifyOtp(pendingToken, otp) {
   const digest = codeHash(pendingToken, otp);
   // The successful match consumes the challenge even under concurrent requests.
-  const session = await OtpSession.findOneAndDelete({ ...eligible(pendingToken), otpHash: digest });
+  const session = await OtpSession.findOneAndDelete({ ...eligible(pendingToken), otpHash: digest }).lean();
   if (!session) {
     await OtpSession.updateOne(
       { ...eligible(pendingToken), otpHash: { $ne: digest } },

@@ -27,6 +27,7 @@ app.use(cors({
     return callback(null, false);
   },
   credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
 }));
 if (env.NODE_ENV !== 'test') app.use(morgan(':method :status :response-time ms'));
 app.use(cookieParser());
