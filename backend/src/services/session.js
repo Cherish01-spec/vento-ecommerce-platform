@@ -3,11 +3,12 @@ import { env } from '../config/env.js';
 
 const lifetime = 60 * 60 * 8;
 const cookieName = 'vento_session';
+const isProd = env.NODE_ENV === 'production';
 const options = {
   path: '/',
   httpOnly: true,
-  sameSite: 'lax',
-  secure: env.NODE_ENV === 'production',
+  sameSite: isProd ? 'none' : 'lax',
+  secure: isProd,
 };
 
 export function issueSession(res, user) {

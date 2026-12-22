@@ -1,0 +1,352 @@
+const categoryProfiles = {
+  audio: {
+    type: 'Personal Audio',
+    series: 'Vento Acoustic',
+    material: 'Anodized Alloy & Acoustic Mesh',
+    idealFor: 'Music, Calls & Studio Listening',
+    careWarranty: '1 Year Vento Official Warranty · Wipe cushions and grilles with a dry microfiber cloth.',
+    deliveryDays: 3,
+    features: [
+      'Balanced acoustic tuning engineered for clear vocals and deep low-end response.',
+      'Ergonomic construction designed for comfortable extended listening sessions.',
+      'Low-latency wireless pairing with intuitive on-device playback controls.',
+      'Tested by Vento Audio Labs for consistent output and daily durability.',
+    ],
+  },
+  wearables: {
+    type: 'Smart Wearable',
+    series: 'Vento Pulse',
+    material: 'Brushed Alloy & Fluoroelastomer',
+    idealFor: 'Fitness, Sleep & Daily Notifications',
+    careWarranty: '1 Year Vento Official Warranty · Rinse strap with fresh water after workouts.',
+    deliveryDays: 3,
+    features: [
+      'All-day heart rate, step, and workout tracking with clear high-contrast display.',
+      'Water-resistant sealed housing built for rain, sweat, and daily wear.',
+      'Quick-release strap system lets you swap finishes in seconds.',
+      'Multi-day battery optimization with magnetic fast charging support.',
+    ],
+  },
+  charging: {
+    type: 'Power & Charging',
+    series: 'Vento Volt',
+    material: 'Fire-Retardant Polycarbonate & Copper',
+    idealFor: 'Phones, Tablets & Desk Setups',
+    careWarranty: '1 Year Vento Official Warranty · Keep connectors dry and use surge-protected outlets.',
+    deliveryDays: 2,
+    features: [
+      'Regulated power delivery protects connected batteries from over-voltage and heat.',
+      'Compact, travel-ready footprint designed to fit neatly in pockets and tech pouches.',
+      'High-efficiency GaN/inductive circuitry minimizes heat during fast charging.',
+      'Universal USB-C / Qi compatibility across modern everyday devices.',
+    ],
+  },
+  computing: {
+    type: 'Personal Computing',
+    series: 'Vento Studio',
+    material: 'CNC Aluminium Chassis',
+    idealFor: 'Work, Creative Production & Study',
+    careWarranty: '1 Year Vento Onsite Warranty · Clean display with lint-free cloth; avoid harsh solvents.',
+    deliveryDays: 4,
+    features: [
+      'High-efficiency architecture built for smooth multitasking and creative workloads.',
+      'Factory-calibrated crisp display with anti-glare comfort for long sessions.',
+      'Precision keyboard deck and responsive multi-touch trackpad or pen input.',
+      'High-speed solid-state storage and modern wireless connectivity.',
+    ],
+  },
+  storage: {
+    type: 'Data Storage',
+    series: 'Vento Vault',
+    material: 'Matte Shock-Resistant Enclosure',
+    idealFor: 'Backups, Media Libraries & Consoles',
+    careWarranty: '3 Years Vento Limited Warranty · Eject safely before unplugging from host ports.',
+    deliveryDays: 3,
+    features: [
+      'Sustained high-speed data transfers for large photo, video, and project archives.',
+      'Thermal-dissipating housing keeps drive temperatures steady under heavy writes.',
+      'Plug-and-play compatibility across laptops, desktops, and media consoles.',
+      'Reinforced connector port built for frequent travel and daily docking.',
+    ],
+  },
+  phones: {
+    type: 'Smartphone',
+    series: 'Vento Horizon',
+    material: 'Reinforced Glass & Satin Frame',
+    idealFor: 'Photography, Video & Everyday Mobile',
+    careWarranty: '1 Year Vento Official Warranty · Use a protective case and dry soft cloth for lenses.',
+    deliveryDays: 3,
+    features: [
+      'Multi-lens computational camera system tuned for sharp daylight and low-light shots.',
+      'Smooth high-brightness edge-to-edge display with responsive touch sampling.',
+      'All-day adaptive battery management with rapid wired and wireless charging.',
+      'Dual-SIM 5G/LTE readiness and hardware-backed biometric security.',
+    ],
+  },
+  imaging: {
+    type: 'Creator Gear',
+    series: 'Vento Frame',
+    material: 'Lightweight Alloy & ABS',
+    idealFor: 'Vlogging, Streaming & Studio Shoots',
+    careWarranty: '1 Year Vento Official Warranty · Lock clamps firmly before mounting devices.',
+    deliveryDays: 3,
+    features: [
+      'Stable mounting geometry minimizes shake during handheld or tabletop recording.',
+      'Quick-adjust joints let you switch smoothly between portrait and landscape framing.',
+      'Foldable, packable design built for both home studios and location shoots.',
+      'Standardized universal mounts compatible with phones and compact cameras.',
+    ],
+  },
+  displays: {
+    type: 'Desktop Display',
+    series: 'Vento Horizon',
+    material: 'Anodized Stand & Anti-Glare Panel',
+    idealFor: 'Design, Coding & Immersive Workspaces',
+    careWarranty: '2 Years Vento Panel Warranty · Clean panel gently using distilled water on microfiber.',
+    deliveryDays: 5,
+    features: [
+      'Flicker-free, low-blue-light panel engineered for comfortable all-day viewing.',
+      'Wide viewing angles with rich contrast and accurate color reproduction.',
+      'Ergonomic tilt stand with clean cable routing for clutter-free desks.',
+      'Multiple digital inputs for seamless switching between laptops and desktops.',
+    ],
+  },
+  shirts: {
+    type: 'Apparel Top',
+    series: 'Vento Essential',
+    material: 'Combed Cotton Blend',
+    idealFor: 'Casual Wear, Layering & Daily Comfort',
+    careWarranty: '7 Days Easy Exchange · Machine wash cold with similar colours; tumble dry low.',
+    deliveryDays: 4,
+    features: [
+      'Breathable woven/knit fabric pre-washed for a soft hand feel from day one.',
+      'Reinforced collar and side seams preserve fit and drape across washes.',
+      'Tailored everyday silhouette pairs effortlessly with denim or chinos.',
+      'Colorfast dye process reduces fading in regular laundering.',
+    ],
+  },
+  footwear: {
+    type: 'Footwear',
+    series: 'Vento Stride',
+    material: 'Breathable Upper & Rubber Outsole',
+    idealFor: 'Walking, Training & All-Day Wear',
+    careWarranty: '7 Days Size Exchange · Air dry away from direct heat; wipe clean with damp cloth.',
+    deliveryDays: 4,
+    features: [
+      'Cushioned midsole absorbs impact for comfortable stride transitions.',
+      'High-traction outsole tread grips reliably across varied surfaces.',
+      'Contoured footbed and padded collar reduce heel slip and rubbing.',
+      'Lightweight upper ventilation keeps feet cool during extended wear.',
+    ],
+  },
+  dresses: {
+    type: 'Apparel Dress',
+    series: 'Vento Atelier',
+    material: 'Soft Woven Cotton / Crepe Blend',
+    idealFor: 'Daywear, Events & Seasonal Styling',
+    careWarranty: '7 Days Easy Exchange · Gentle cold wash or dry clean; steam on low heat.',
+    deliveryDays: 4,
+    features: [
+      'Thoughtfully proportioned cut offers flattering structure with easy movement.',
+      'Smooth inner lining prevents cling and enhances all-day comfort.',
+      'Clean seam finishing and subtle hardware details for a polished look.',
+      'Lightweight, breathable drape suitable across warm and mild seasons.',
+    ],
+  },
+  outerwear: {
+    type: 'Outerwear',
+    series: 'Vento Alpine',
+    material: 'Weather-Resistant Shell & Lined Interior',
+    idealFor: 'Travel, Commutes & Cool Weather',
+    careWarranty: '7 Days Easy Exchange · Spot clean or gentle wash cold; hang dry.',
+    deliveryDays: 4,
+    features: [
+      'Wind-blocking outer fabric shields against brisk gusts and light drizzle.',
+      'Articulated sleeve construction allows easy layering over tees and knits.',
+      'Deep secure pockets keep phones, keys, and hands protected.',
+      'Durable zippers and reinforced cuffs built for daily outerwear use.',
+    ],
+  },
+  lighting: {
+    type: 'Home Lighting',
+    series: 'Vento Halo',
+    material: 'Powder-Coated Metal & Diffused Shade',
+    idealFor: 'Reading Nooks, Desks & Bedside Tables',
+    careWarranty: '1 Year Vento Official Warranty · Unplug before dusting with a dry soft cloth.',
+    deliveryDays: 4,
+    features: [
+      'Glare-free diffused illumination creates a calm, focused reading environment.',
+      'Weighted non-slip base keeps the lamp steady on desks and nightstands.',
+      'Energy-efficient LED compatibility for cool operation and long bulb life.',
+      'Minimalist silhouette complements modern and warm wood interiors alike.',
+    ],
+  },
+  decor: {
+    type: 'Home Decor',
+    series: 'Vento Living',
+    material: 'Glazed Ceramic & Powder-Coated Iron',
+    idealFor: 'Living Rooms, Balconies & Workspaces',
+    careWarranty: '7 Days Replacement · Wipe gently with a damp cloth; handle ceramic carefully.',
+    deliveryDays: 4,
+    features: [
+      'Clean architectural proportions bring subtle visual warmth to any room.',
+      'Durable surface finish resists everyday scuffs and indoor humidity.',
+      'Thoughtful base pads help protect wooden shelves and tabletops.',
+      'Curated neutral tones pair effortlessly with indoor greenery and art.',
+    ],
+  },
+  kitchen: {
+    type: 'Kitchen & Dining',
+    series: 'Vento Culinary',
+    material: 'Food-Grade Stainless / Bamboo / Glass',
+    idealFor: 'Daily Prep, Cooking & Serving',
+    careWarranty: '1 Year Vento Kitchen Warranty · Wash before first use; dry thoroughly after rinsing.',
+    deliveryDays: 3,
+    features: [
+      'Food-safe materials engineered for effortless daily prep and cleanup.',
+      'Balanced ergonomic grips provide steady control during cooking and serving.',
+      'Stain- and odour-resistant surfaces maintain a crisp finish over time.',
+      'Space-efficient footprint stores neatly in standard kitchen cabinets.',
+    ],
+  },
+  furniture: {
+    type: 'Home Furniture',
+    series: 'Vento Habitat',
+    material: 'Solid Timber, Steel & Woven Upholstery',
+    idealFor: 'Bedrooms, Lounges & Home Offices',
+    careWarranty: '1 Year Structural Warranty · Dust with dry cloth; tighten hardware semi-annually.',
+    deliveryDays: 6,
+    features: [
+      'Reinforced joinery and load-tested frames built for everyday family use.',
+      'Supportive cushions and ergonomic angles encourage relaxed posture.',
+      'Protective floor glides prevent scratches on hardwood and tile.',
+      'Includes clear step-by-step assembly guide and matched hardware.',
+    ],
+  },
+  bags: {
+    type: 'Bags & Carry',
+    series: 'Vento Transit',
+    material: 'Water-Repellent Canvas / Faux Leather',
+    idealFor: 'Daily Commutes, Office & Weekend Travel',
+    careWarranty: '1 Year Stitch & Zipper Warranty · Spot clean with mild soap and damp cloth.',
+    deliveryDays: 3,
+    features: [
+      'Organized internal compartments keep laptops, chargers, and notebooks separated.',
+      'Padded adjustable straps distribute weight evenly across shoulders.',
+      'Smooth metal/coil zippers with reinforced stress-point bar-tack stitching.',
+      'Structured base helps the bag stand upright when setting down.',
+    ],
+  },
+  eyewear: {
+    type: 'Eyewear',
+    series: 'Vento Sol',
+    material: 'Lightweight Polycarbonate & Alloy Frame',
+    idealFor: 'Driving, Outdoor Walks & Bright Sun',
+    careWarranty: '6 Months Frame Warranty · Store in included case and wipe with lens cloth.',
+    deliveryDays: 3,
+    features: [
+      'UV400 protective lenses block harmful UVA and UVB glare.',
+      'Balanced nose pads and flexible temples prevent pressure behind the ears.',
+      'Scratch-resistant lens coating keeps optics sharp on the go.',
+      'Includes protective carrying pouch and microfiber cleaning cloth.',
+    ],
+  },
+  watches: {
+    type: 'Timepieces',
+    series: 'Vento Horology',
+    material: 'Brushed Stainless Steel & Mineral Glass',
+    idealFor: 'Office, Formal Events & Everyday Wear',
+    careWarranty: '2 Years Movement Warranty · Avoid direct chemical sprays; wipe strap dry.',
+    deliveryDays: 3,
+    features: [
+      'Precision quartz/automatic timekeeping housed in a corrosion-resistant case.',
+      'Hardened crystal resists everyday desk scuffs and light impacts.',
+      'High-contrast indices offer effortless legibility at a glance.',
+      'Comfortable strap clasp adjusts cleanly for an exact wrist fit.',
+    ],
+  },
+  jewellery: {
+    type: 'Fine Accessories',
+    series: 'Vento Lumina',
+    material: 'Plated Hypoallergenic Alloy',
+    idealFor: 'Daily Accent, Gifting & Occasions',
+    careWarranty: '7 Days Replacement · Keep away from perfume and moisture; store in soft pouch.',
+    deliveryDays: 3,
+    features: [
+      'Nickel-safe, skin-friendly finish crafted for comfortable all-day wear.',
+      'Fine hand-polished facets catch ambient light without feeling heavy.',
+      'Secure clasps and posts keep pieces firmly in place during movement.',
+      'Presented in a Vento keepsake box ready for gifting.',
+    ],
+  },
+  carry: {
+    type: 'Device Protection',
+    series: 'Vento Shield',
+    material: 'Soft-Touch Silicone & Microfiber Lining',
+    idealFor: 'Daily Drop & Scratch Protection',
+    careWarranty: '6 Months Replacement Warranty · Rinse lightly with water and air dry.',
+    deliveryDays: 2,
+    features: [
+      'Raised screen and camera bezels guard glass surfaces on flat tables.',
+      'Soft interior microfiber lining prevents micro-abrasions on the back glass.',
+      'Integrated magnetic alignment array snaps cleanly to compatible chargers.',
+      'Tactile button covers preserve crisp click responsiveness.',
+    ],
+  },
+  sports: {
+    type: 'Sports & Outdoors',
+    series: 'Vento Pro Play',
+    material: 'Grade-A Composite / Seasoned Willow / Leather',
+    idealFor: 'Practice Sessions, Club Matches & Recreation',
+    careWarranty: '7 Days Replacement · Store in a cool dry space away from dampness.',
+    deliveryDays: 4,
+    features: [
+      'Balanced weight distribution promotes clean swing speed and controlled handling.',
+      'Textured non-slip grip improves feedback and reduces hand fatigue.',
+      'Impact-tested construction built to withstand regular practice sessions.',
+      'Ready for both outdoor turf and indoor court/net play.',
+    ],
+  },
+};
+
+const defaultProfile = categoryProfiles.accessories;
+
+export function enrichProductMeta({ category, title, slug, description, variants }, index = 0) {
+  const profile = categoryProfiles[category] ?? defaultProfile;
+  const firstVariant = variants?.[0];
+  const colorList = [...new Set((variants ?? []).map(v => v.attributes?.color).filter(Boolean))];
+  const extraAttrs = Object.entries(firstVariant?.attributes ?? {})
+    .filter(([k]) => k !== 'color')
+    .slice(0, 2)
+    .map(([k, v]) => ({
+      label: k[0].toUpperCase() + k.slice(1).replaceAll(/[_-]/g, ' '),
+      value: String(v),
+    }));
+
+  const hasSale = (variants ?? []).some(v => v.compareAtCents && v.compareAtCents > v.priceCents);
+  const dealBadge = hasSale ? 'Hot Deal' : index % 5 === 0 ? 'Best Seller' : index % 7 === 0 ? 'Top Rated' : undefined;
+
+  const highlights = [
+    { label: 'Brand', value: 'Vento' },
+    { label: 'Model Name', value: title },
+    { label: 'Type', value: profile.type },
+    { label: 'Series', value: profile.series },
+    { label: 'Package Contents', value: `1 × ${title} & Documentation` },
+    { label: 'Material', value: profile.material },
+    ...(colorList.length ? [{ label: 'Available Finishes', value: colorList.join(', ') }] : []),
+    { label: 'Ideal For', value: profile.idealFor },
+    ...extraAttrs,
+  ];
+
+  return {
+    highlights,
+    details: {
+      features: profile.features,
+      fullDescription: `${description} Designed under the ${profile.series} line, ${title} combines dependable everyday performance with clean Vento craftsmanship.`,
+      careWarranty: profile.careWarranty,
+    },
+    serviceBadges: ['7 Days Replacement', 'Cash on Delivery', 'Vento Assured'],
+    deliveryEstimateDays: profile.deliveryDays,
+    ...(dealBadge && { dealBadge }),
+  };
+}

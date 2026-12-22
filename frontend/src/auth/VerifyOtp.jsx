@@ -109,7 +109,7 @@ function CodeForm() {
               </button>
             </div>
             {error && <p role="alert">{error}</p>}
-            <button className="action" disabled={Boolean(busy) || code.length !== 6}>
+            <button className="action" aria-busy={busy === 'verify'} disabled={Boolean(busy) || code.length !== 6}>
               {busy === 'verify' ? 'Verifying…' : 'Verify OTP'} <ArrowRight />
             </button>
           </form>

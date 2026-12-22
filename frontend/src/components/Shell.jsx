@@ -1,6 +1,12 @@
-import { ArrowUp, ChevronDown, FlaskConical, Menu, Moon, Search, Sun, UserRound, WifiOff } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Heart, LogOut, MapPin, Menu, Moon,
+  Package, Search, ShoppingBag, Sun, Truck, UserRound, WifiOff,
+} from 'vento-frontend/icons';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import { useCart } from '../CartContext';
+import { useDeliveryLocation } from '../LocationContext';
 import { useTheme } from '../ThemeContext';
 import light from '../assets/vento-logo-light.svg';
 import dark from '../assets/vento-logo-dark.svg';
@@ -10,51 +16,335 @@ import { Skeleton } from './ui';
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
+  const Icon = isDark ? Sun : Moon;
   return (
-    <button className="round theme" onClick={toggleTheme}
+    <button data-tip={isDark ? 'Light theme' : 'Dark theme'} className="round theme" onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      {isDark ? <Sun /> : <Moon />}
+      <Icon key={theme} size={18} />
     </button>
   );
 }
 
-export function DemoModeBanner({ demoMode }) {
-  return demoMode && (
-    <div className="demo" role="status">
-      <FlaskConical size={14} /> Demo Mode — No Real Charges
+export function HeroWave({ className = 'hero-wave', idPrefix = 'hero' }) {
+  const gradId = `${idPrefix}-spectrum`;
+  return (
+    <svg className={className} viewBox="0 0 850 450" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId}>
+          <stop stopColor="#ff5aa5" stopOpacity="0" />
+          <stop offset=".22" stopColor="#fb569d" />
+          <stop offset=".42" stopColor="#aa80f8" />
+          <stop offset=".68" stopColor="#38bff0" />
+          <stop offset=".88" stopColor="#38edcf" />
+          <stop offset="1" stopColor="#dbff85" />
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke={`url(#${gradId})`}>
+        {Array.from({ length: 24 }, (_, i) => (
+          <path key={i} style={{ strokeWidth: i ? 1 : 2 }} opacity={1 - i / 32}
+            d={`M0 ${470 + i * 2} C220 438 205 ${70 + i * 6} 390 ${192 + 4 * i} S693 ${490 - 4 * i} 881 ${25 + 6 * i}`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+export function AccessHeader() {
+  const { theme } = useTheme();
+  return (
+    <header className="access-header">
+      <nav aria-label="Account navigation">
+        <Link to="/" className="brand" aria-label="Vento home">
+          <img decoding="async" width="44" height="42" src={theme === 'dark' ? dark : light} alt="Vento" />
+        </Link>
+        <Link to="/" className="btn-secondary"><ArrowLeft size={17} /> Back to store</Link>
+        <ThemeToggle />
+      </nav>
+    </header>
+  );
+}
+
+function CategoriesDropdown({ categoriesData, close }) {
+  const { data, error, retry } = categoriesData;
+  return (
+    <div className="nav-dropdown" role="menu" aria-label="Product categories">
+      {error ? (
+        <div className="nav-dropdown-msg">
+          <span>Could not load categories.</span>
+          <button type="button" className="text-action" onClick={retry}>Retry</button>
+        </div>
+      ) : !data ? (
+        <Skeleton height="9rem" />
+      ) : (
+        <>
+          <Link className="list-item" role="menuitem" to="/catalog" onClick={close}>
+            All products <ArrowRight />
+          </Link>
+          {data.categories.map(category => (
+            <Link className="list-item" role="menuitem" key={category._id}
+              to={'/catalog?category=' + category.slug} onClick={close}>
+              {['electronics', 'apparel', 'home', 'accessories'].includes(category.slug) && (
+                <span aria-hidden="true" className={'miniature ' + category.slug} />
+              )}
+              {category.name} <ArrowRight />
+            </Link>
+          ))}
+        </>
+      )}
     </div>
   );
 }
 
-export function Navbar({ health, open }) {
+export function Navbar({ open, categoriesData }) {
   const { theme } = useTheme();
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const { totalCount } = useCart();
+  const { location, detecting, requestCurrentLocation } = useDeliveryLocation();
+  const { pathname, search } = useLocation();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+
+  const [hoverMenu, setHoverMenu] = useState(null);
+  const closeTimer = useRef(null);
+  const [selectedCat, setSelectedCat] = useState(() => params.get('category') || '');
+  const [searchQuery, setSearchQuery] = useState(() => params.get('q') || '');
+  const [scrollHidden, setScrollHidden] = useState(false);
+
+  useEffect(() => {
+    setHoverMenu(null);
+    setScrollHidden(false);
+    setSelectedCat(params.get('category') || '');
+    setSearchQuery(params.get('q') || '');
+  }, [pathname, search]);
+
+  useEffect(() => {
+    let lastY = 0;
+    let ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (window.innerWidth >= 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setScrollHidden(false);
+          lastY = window.scrollY;
+          return;
+        }
+        const y = window.scrollY;
+        if (document.activeElement?.closest?.('#top') || y < 80) {
+          setScrollHidden(false);
+        } else if (y > lastY + 10 && y > 130) {
+          setScrollHidden(true);
+        } else if (y < lastY - 8) {
+          setScrollHidden(false);
+        }
+        lastY = y;
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  function enterMenu(name) {
+    clearTimeout(closeTimer.current);
+    setHoverMenu(name);
+  }
+
+  function leaveMenu() {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setHoverMenu(null), 140);
+  }
+
+  function submitSearch(event) {
+    event.preventDefault();
+    const qs = new URLSearchParams();
+    if (selectedCat) qs.set('category', selectedCat);
+    if (searchQuery.trim()) qs.set('q', searchQuery.trim());
+    navigate('/catalog' + (qs.toString() ? `?${qs.toString()}` : ''));
+  }
+
+  const firstName = user?.name?.trim()?.split(/\s+/)?.[0] || 'Account';
+  const locHeading = location?.postalCode
+    ? `Delivering to ${location.city && location.city !== location.postalCode ? `${location.city} ` : ''}${location.postalCode}`
+    : 'Delivering to India';
+
   return (
-    <header id="top">
-      <DemoModeBanner demoMode={health.demoMode} />
-      <nav className="wrap" aria-label="Main navigation">
-        <Link to="/" className="brand" aria-label="Vento home">
-          <img src={theme === 'dark' ? dark : light} alt="Vento" />
-        </Link>
-        <div className="links">
-          <NavLink to="/" end>Home</NavLink>
-          <button onClick={() => open('Categories')}>Categories <ChevronDown size={15} /></button>
-          <button onClick={() => open('About Vento')}>About</button>
-        </div>
-        <div className="tools">
-          <button className="search" onClick={() => open('Search')} aria-label="Search Vento">
-            <Search size={19} /><span>Search Vento</span><kbd>/</kbd>
+    <header id="top" className={'site-header' + (scrollHidden ? ' is-scroll-hidden' : '')}>
+      <div className="wrap nav-shell">
+        <div className="nav-primary" aria-label="Store command bar">
+          <Link to="/" className="brand" aria-label="Vento home">
+            <img decoding="async" className="brand-wordmark" width="42" height="40" src={theme === 'dark' ? dark : light} alt="Vento" />
+            <img decoding="async" className="brand-icon" width="28" height="28" src={icon} alt="Vento" />
+          </Link>
+
+          <button type="button" className="nav-location-btn" onClick={() => requestCurrentLocation()}
+            disabled={detecting} aria-label="Use current browser location">
+            <MapPin size={17} />
+            <span className="nav-tile-copy">
+              <small>{detecting ? 'Detecting location…' : locHeading}</small>
+              <strong>{detecting ? 'Allow in browser' : 'Use current location'}</strong>
+            </span>
           </button>
-          <ThemeToggle />
-          {loading ? <Skeleton width="44px" height="44px" /> : (
-            <Link className="account-link" to={user ? '/account' : '/login'}
-              aria-label={user ? 'My account' : 'Log in'}>
-              <UserRound size={19} /><span>{user ? 'Account' : 'Log in'}</span>
+
+          <form className="nav-search-form" role="search" onSubmit={submitSearch}>
+            <select aria-label="Search department" value={selectedCat}
+              onChange={e => setSelectedCat(e.target.value)}>
+              <option value="">All</option>
+              {(categoriesData.data?.categories ?? []).map(cat => (
+                <option key={cat._id} value={cat.slug}>{cat.name}</option>
+              ))}
+            </select>
+            <input id="nav-search-input" type="search" value={searchQuery} maxLength={120}
+              aria-label="Search Vento products"
+              placeholder="Search Vento"
+              onChange={e => setSearchQuery(e.target.value)} />
+            <button type="submit" className="nav-search-submit fill-cyan" aria-label="Submit search">
+              <Search size={18} />
+            </button>
+          </form>
+
+          <div className="nav-utilities">
+            <ThemeToggle />
+
+            {loading ? <Skeleton width="8.5rem" height="44px" /> : (
+              <div className="nav-dropdown-wrap nav-account-wrap"
+                onMouseEnter={() => enterMenu('account')}
+                onMouseLeave={leaveMenu}
+                onKeyDown={e => { if (e.key === 'Escape') setHoverMenu(null); }}>
+                <Link className="nav-stack-btn" to={user ? '/account' : '/login'}
+                  aria-expanded={hoverMenu === 'account'}
+                  aria-haspopup="menu">
+                  <span className="nav-tile-copy">
+                    <small>Hello, {user ? firstName : 'sign in'}</small>
+                    <strong>Account &amp; Lists <ChevronDown size={13} /></strong>
+                  </span>
+                </Link>
+                {hoverMenu === 'account' && (
+                  <div className="nav-dropdown nav-dropdown-right" role="menu">
+                    {user ? (
+                      <>
+                        <Link className="list-item" role="menuitem" to="/account" onClick={() => setHoverMenu(null)}>
+                          <UserRound size={16} /> My Account <ArrowRight />
+                        </Link>
+                        <Link className="list-item" role="menuitem" to="/orders" onClick={() => setHoverMenu(null)}>
+                          <Package size={16} /> Orders <ArrowRight />
+                        </Link>
+                        <Link className="list-item" role="menuitem" to="/wishlist" onClick={() => setHoverMenu(null)}>
+                          <Heart size={16} /> Wishlist <ArrowRight />
+                        </Link>
+                        {user.role !== 'CUSTOMER' && (
+                          <Link className="list-item" role="menuitem" to="/dashboard/inventory" onClick={() => setHoverMenu(null)}>
+                            Staff Dashboard <ArrowRight />
+                          </Link>
+                        )}
+                        <button type="button" className="list-item" role="menuitem"
+                          onClick={() => { setHoverMenu(null); logout(); }}>
+                          <LogOut size={16} /> Sign out
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Link className="action fill-cyan nav-signin-cta" role="menuitem" to="/login"
+                          onClick={() => setHoverMenu(null)}>
+                          Sign in to Vento <ArrowRight size={15} />
+                        </Link>
+                        <Link className="list-item" role="menuitem" to="/register" onClick={() => setHoverMenu(null)}>
+                          Create account <ArrowRight />
+                        </Link>
+                        <button type="button" className="list-item" role="menuitem"
+                          onClick={() => { setHoverMenu(null); requestCurrentLocation(); }}>
+                          <MapPin size={16} /> Use current location <ArrowRight />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <Link className="nav-stack-btn nav-orders-link"
+              to={user ? (user.role === 'CUSTOMER' ? '/orders' : '/dashboard/inventory') : '/login'}>
+              <span className="nav-tile-copy">
+                <small>{user && user.role !== 'CUSTOMER' ? 'Workspace' : 'Returns'}</small>
+                <strong>{user && user.role !== 'CUSTOMER' ? 'Dashboard' : '& Orders'}</strong>
+              </span>
             </Link>
-          )}
-          <button className="round menu" onClick={() => open('Menu')} aria-label="Open menu"><Menu /></button>
+
+            <Link className="nav-cart-btn cart-link" aria-haspopup="dialog" to="/cart" data-tip="Cart"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                open('Shopping cart');
+              }}
+              aria-label={totalCount > 0 ? `Cart, ${totalCount > 99 ? '99+' : totalCount} ${totalCount === 1 ? 'item' : 'items'}` : 'Cart, 0 items'}>
+              <span className="nav-cart-icon-wrap">
+                <ShoppingBag size={20} />
+                <span key={totalCount} className="cart-badge" aria-hidden="true">{totalCount > 99 ? '99+' : totalCount}</span>
+              </span>
+              <span className="nav-cart-label">Cart</span>
+            </Link>
+
+            <button className="round menu" onClick={() => open('Menu')} aria-label="Open menu"><Menu /></button>
+          </div>
         </div>
-      </nav>
+
+        <nav className="nav-subdeck" aria-label="Main navigation">
+          <div className="links">
+            <NavLink to="/" end>Home</NavLink>
+            <NavLink to="/catalog">Catalog</NavLink>
+
+            <div className="nav-dropdown-wrap"
+              onMouseEnter={() => enterMenu('categories')}
+              onMouseLeave={leaveMenu}
+              onKeyDown={e => { if (e.key === 'Escape') setHoverMenu(null); }}>
+              <button type="button" aria-expanded={hoverMenu === 'categories'} aria-haspopup="menu"
+                onClick={() => setHoverMenu(m => (m === 'categories' ? null : 'categories'))}>
+                Categories <ChevronDown size={15} />
+              </button>
+              {hoverMenu === 'categories' && (
+                <CategoriesDropdown categoriesData={categoriesData} close={() => setHoverMenu(null)} />
+              )}
+            </div>
+
+            {(categoriesData.data?.categories ?? []).slice(0, 4).map(cat => (
+              <Link key={cat._id} className="nav-cat-shortcut" to={'/catalog?category=' + cat.slug}>
+                {cat.name}
+              </Link>
+            ))}
+
+            {user && (
+              <NavLink to="/wishlist">Wishlist</NavLink>
+            )}
+
+            {!user && (
+              <div className="nav-dropdown-wrap"
+                onMouseEnter={() => enterMenu('about')}
+                onMouseLeave={leaveMenu}
+                onKeyDown={e => { if (e.key === 'Escape') setHoverMenu(null); }}>
+                <button type="button" aria-expanded={hoverMenu === 'about'} aria-haspopup="menu"
+                  onClick={() => setHoverMenu(m => (m === 'about' ? null : 'about'))}>
+                  About <ChevronDown size={15} />
+                </button>
+                {hoverMenu === 'about' && (
+                  <div className="nav-dropdown nav-dropdown-about" role="menu">
+                    <p>Vento brings electronics, apparel, home goods and accessories together in one official collection.</p>
+                    <Link className="list-item" role="menuitem" to="/catalog" onClick={() => setHoverMenu(null)}>
+                      Browse catalog <ArrowRight />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button type="button" className="nav-zone-pill" onClick={() => requestCurrentLocation()} disabled={detecting}>
+            <Truck size={14} />
+            <span>{location?.zone ? `${location.zone} · PIN ${location.postalCode}` : 'Vento Official Dispatch · Detect location'}</span>
+          </button>
+        </nav>
+      </div>
     </header>
   );
 }
@@ -63,14 +353,18 @@ export function Footer({ health, open }) {
   return (
     <footer className="wrap">
       <div className="copyright">
-        <img src={icon} alt="" width="36" height="36" /> © {new Date().getFullYear()} Vento
+        <img decoding="async" src={icon} alt="" width="30" height="30" /> © {new Date().getFullYear()} Vento
       </div>
       {health.status === 'loading' ? <Skeleton width="7rem" /> : (
         <button onClick={() => open('Store status')}>
           {health.status === 'offline' ? <><WifiOff size={16} />Offline preview</> : 'Store status'}
         </button>
       )}
-      <a href="#top">Back to top <ArrowUp size={16} /></a>
+      <a href="#top" aria-label="Back to top" onClick={event => {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        document.querySelector('#top .brand')?.focus({ preventScroll: true });
+      }}>Back to top <ArrowUp size={16} /></a>
     </footer>
   );
 }
@@ -89,7 +383,7 @@ export function StoreStatus({ health }) {
     : 'Cash on delivery';
   return (
     <>
-      <p>The store is online. {health.demoMode && 'Demo Mode — No Real Charges'}</p>
+      <p>The store is online.</p>
       <p>Payment options configured for this store include {payments}.</p>
     </>
   );

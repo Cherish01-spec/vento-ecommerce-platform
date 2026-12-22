@@ -1,62 +1,88 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { RequireRole } from './AuthContext';
-import { SignInFlow } from './auth/SignInFlow';
-import { AccessForm } from './auth/AccessForm';
-import { DemoCredentials } from './auth/DemoCredentials';
-import { VerifyOtp } from './auth/VerifyOtp';
-import { Account } from './auth/Account';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Search } from 'lucide-react';
-import { Navbar, Footer, StoreStatus } from './components/Shell';
-import { Modal, CopyButton } from './components/ui';
-import { collections } from './collections';
+import { ArrowRight, Heart, LogOut, MapPin, Package, UserRound } from 'vento-frontend/icons';
+import { useDeliveryLocation } from './LocationContext';
+import { Home } from './catalog/Home';
+import { useCatalogData } from './catalog/data';
+import { Failure } from './catalog/Products';
+import { useAuth } from './AuthContext';
+import { Navbar, AccessHeader, Footer, StoreStatus } from './components/Shell';
+import { Modal, Skeleton } from './components/ui';
 import { useHealth } from './useHealth';
 
-function Spotlight({ current, select, explore }) {
-  const index = collections.indexOf(current);
-  const move = step => select(collections[(index + step + collections.length) % collections.length]);
-  return (
-    <section className="hero" aria-label="Featured collections" aria-roledescription="carousel">
-      <img key={current.slug} className="hero-product" src={current.image} alt={current.alt} />
-      <div className="pitch" aria-live="polite">
-        <div className="eyebrow">Featured collection</div>
-        <h1>{current.headline[0]}<br />{current.headline[1]}<span>.</span></h1>
-        <p>{current.description}</p>
-        <button className="action" onClick={explore}>Explore {current.category.toLowerCase()} <ArrowRight /></button>
-      </div>
-      <div className="controls">
-        <div className="pages">
-          {collections.map(item => (
-            <button key={item.slug} aria-label={'Show ' + item.category} aria-pressed={item === current}
-              onClick={() => select(item)} />
-          ))}
-        </div>
-        <button className="round" aria-label="Previous collection" onClick={() => move(-1)}><ArrowLeft /></button>
-        <button className="round" aria-label="Next collection" onClick={() => move(1)}><ArrowRight /></button>
-      </div>
-    </section>
-  );
+// Load the page styles in parallel with each named route export.
+function lazyPage(load, name) {
+  return lazy(async () => {
+    const [page] = await Promise.all([load(), import('./styles/routes.css')]);
+    return { default: page[name] };
+  });
 }
 
-function CollectionList({ searchable, choose }) {
-  const [query, setQuery] = useState('');
-  const matches = collections.filter(item =>
-    [item.category, item.alt, item.name, item.description].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+const SignInFlow = lazyPage(() => import('./auth/SignInFlow'), 'SignInFlow');
+const AccessForm = lazyPage(() => import('./auth/AccessForm'), 'AccessForm');
+const DemoCredentials = lazyPage(() => import('./auth/DemoCredentials'), 'DemoCredentials');
+const VerifyOtp = lazyPage(() => import('./auth/VerifyOtp'), 'VerifyOtp');
+const Account = lazyPage(() => import('./auth/Account'), 'Account');
+const Catalog = lazyPage(() => import('./catalog/Catalog'), 'Catalog');
+const CatalogSearch = lazyPage(() => import('./catalog/Catalog'), 'CatalogSearch');
+const ProductDetail = lazyPage(() => import('./catalog/ProductDetail'), 'ProductDetail');
+const AllReviewsPage = lazyPage(() => import('./catalog/ReviewsPage'), 'AllReviewsPage');
+const ProductReviewsPage = lazyPage(() => import('./catalog/ReviewsPage'), 'ProductReviewsPage');
+const Cart = lazyPage(() => import('./commerce/Cart'), 'Cart');
+const Checkout = lazyPage(() => import('./commerce/Checkout'), 'Checkout');
+const OrderDetail = lazyPage(() => import('./commerce/OrderDetail'), 'OrderDetail');
+const OrderSuccess = lazyPage(() => import('./commerce/OrderSuccess'), 'OrderSuccess');
+const Orders = lazyPage(() => import('./commerce/Orders'), 'Orders');
+const Wishlist = lazyPage(() => import('./commerce/Wishlist'), 'Wishlist');
+const DashboardLayout = lazyPage(() => import('./dashboard/DashboardLayout'), 'DashboardLayout');
+const InventoryStaff = lazyPage(() => import('./dashboard/InventoryStaff'), 'InventoryStaff');
+const OrdersManage = lazyPage(() => import('./dashboard/OrdersManage'), 'OrdersManage');
+const ProductsAdmin = lazyPage(() => import('./dashboard/ProductsAdmin'), 'ProductsAdmin');
+const CouponsAdmin = lazyPage(() => import('./dashboard/CouponsAdmin'), 'CouponsAdmin');
+const UsersAdmin = lazyPage(() => import('./dashboard/UsersAdmin'), 'UsersAdmin');
+const Analytics = lazyPage(() => import('./dashboard/Analytics'), 'Analytics');
+
+const titles = {
+  '/catalog': 'Product catalog', '/cart': 'Shopping cart', '/checkout': 'Checkout',
+  '/login': 'Sign in', '/register': 'Create an account', '/verify-otp': 'Verify your code',
+  '/demo-credentials': 'Demo accounts', '/account': 'My account', '/wishlist': 'Wishlist',
+  '/orders': 'My orders', '/reviews': 'Product reviews', '/dashboard/inventory': 'Inventory',
+  '/dashboard/orders': 'Order fulfillment', '/dashboard/analytics': 'Store analytics',
+  '/dashboard/products': 'Products and variants', '/dashboard/users': 'Users and roles',
+  '/dashboard/coupons': 'Coupons',
+};
+
+function pageTitle(pathname, search) {
+  const path = pathname.replace(/\/$/, '');
+  const params = new URLSearchParams(search);
+  const label = value => value.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase());
+  if (!path) {
+    const collection = params.get('collection');
+    return collection ? label(collection) + ' collection' : 'Shop electronics, apparel, home and accessories';
+  }
+  if (path === '/catalog') {
+    if (params.get('q')) return 'Search results for “' + params.get('q') + '”';
+    if (params.get('category')) return label(params.get('category'));
+  }
+  if (path.startsWith('/products/')) return label(path.split('/')[2]) + (path.endsWith('/reviews') ? ' reviews' : '');
+  if (path.startsWith('/orders/')) return path.endsWith('/success') ? 'Order confirmation' : 'Order details and tracking';
+  return titles[path] || 'Store';
+}
+
+function CategoryLinks({ close, categories }) {
+  const { data, error, retry } = categories;
+  if (error) return <Failure error={error} retry={retry} />;
+  if (!data) return <Skeleton height="10rem" />;
   return (
     <>
-      {searchable && (
-        <label className="query">
-          <Search />
-          <input type="search" data-initial-focus placeholder="Search collections and products" aria-label="Search collections and products"
-            value={query} onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && matches.length) choose(matches[0]); }} />
-        </label>
-      )}
-      {matches.length === 0 && <p role="status">No matches. Try headphones, footwear, watch or backpack.</p>}
-      {matches.map(item => (
-        <button className="list-item" key={item.slug} onClick={() => choose(item)}>
-          <img src={item.image} alt="" /> {item.category} <small>{item.name}</small><ArrowRight />
-        </button>
+      <Link className="list-item" to="/catalog" onClick={close}>All products <ArrowRight /></Link>
+      {data.categories.map(category => (
+        <Link className="list-item" key={category._id} to={'/catalog?category=' + category.slug}
+          onClick={close}>
+          {['electronics', 'apparel', 'home', 'accessories'].includes(category.slug) &&
+            <span aria-hidden="true" className={'miniature ' + category.slug} />}
+          {category.name} <ArrowRight /></Link>
       ))}
     </>
   );
@@ -64,21 +90,38 @@ function CollectionList({ searchable, choose }) {
 
 export default function App() {
   const health = useHealth();
+  const { user, logout } = useAuth();
+  const { location, detecting, requestCurrentLocation } = useDeliveryLocation();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [params, setParams] = useSearchParams();
-  const current = collections.find(item => item.slug === params.get('collection')) ?? collections[0];
+  const { pathname, search: query } = useLocation();
+  useEffect(() => {
+    document.title = 'Vento — ' + pageTitle(pathname, query);
+  }, [pathname, query]);
+  const access = /^\/(login|register)\/?$/i.test(pathname);
+  const categories = useCatalogData(access ? null : 'categories');
   const [panel, open] = useState(null);
+  const previousPath = useRef(pathname);
 
   useEffect(() => {
+    // Avoid forcing a layout on first mount. Only reset scroll on route changes.
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
     window.scrollTo(0, 0);
     open(null);
   }, [pathname]);
 
   useEffect(() => {
     function shortcut(event) {
-      if (event.target.matches?.('input, textarea, [contenteditable]')) return;
+      if (document.documentElement.dataset.intro) return;
+      if (event.target.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
       if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !panel) {
+        const inlineSearch = document.getElementById('nav-search-input');
+        if (inlineSearch && inlineSearch.offsetParent !== null) {
+          event.preventDefault();
+          inlineSearch.focus();
+          inlineSearch.select?.();
+          return;
+        }
         event.preventDefault();
         open('Search');
       }
@@ -87,82 +130,129 @@ export default function App() {
     return () => window.removeEventListener('keydown', shortcut);
   }, [panel]);
 
-  function select(item) {
-    setParams({ collection: item.slug });
-  }
-
-  function choose(item) {
-    navigate('/?collection=' + item.slug);
+  function search(q) {
+    navigate(q ? '/catalog?' + new URLSearchParams({ q }) : '/catalog');
     open(null);
     window.scrollTo(0, 0);
   }
 
   return (
     <>
-      <Navbar health={health} open={open} />
-      <Routes>
-        <Route path="/" element={
-          <main className="wrap">
-            <Spotlight current={current} select={select} explore={() => open('Preview')} />
-            <section className="categories" aria-labelledby="categories">
-              <h2 id="categories">Explore categories</h2>
-              <div className="tiles">
-                {collections.map(item => (
-                  <button key={item.slug} className={'tile ' + item.slug} onClick={() => choose(item)}>
-                    {item.category}<ArrowUpRight /><img src={item.image} alt="" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          </main>
-        } />
-        <Route element={<main className="auth-page"><Outlet /></main>}>
-          <Route element={<SignInFlow health={health} />}>
-            <Route path="/login" element={<AccessForm key="login" />} />
-            <Route path="/register" element={<AccessForm key="register" register />} />
-            <Route path="/demo-credentials" element={<DemoCredentials />} />
-            <Route path="/verify-otp" element={<VerifyOtp />} />
-          </Route>
+      {access ? <AccessHeader health={health} /> : <Navbar categoriesData={categories} open={open} />}
+      <Suspense fallback={<main className="wrap" aria-busy="true"><Skeleton height="100svh" /></main>}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/catalog" element={<Catalog categories={categories} />} />
+          <Route path="/products/:slug" element={<ProductDetail />} />
+          <Route path="/products/:slug/reviews" element={<ProductReviewsPage />} />
+          <Route path="/reviews" element={<AllReviewsPage />} />
+          <Route path="/cart" element={<Cart />} />
           <Route element={<RequireRole role="CUSTOMER" />}>
             <Route path="/account" element={<Account />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/checkout" element={<Checkout health={health} />} />
+            <Route path="/orders/:orderNumber/success" element={<OrderSuccess health={health} />} />
+            <Route path="/orders/:orderNumber" element={<OrderDetail health={health} />} />
           </Route>
           <Route element={<RequireRole role="STAFF" />}>
-            <Route path="/dashboard/inventory" element={<Account title="Inventory" />} />
+            <Route path="/dashboard" element={<DashboardLayout />}>
+              <Route index element={<Navigate to="/dashboard/inventory" replace />} />
+              <Route path="inventory" element={<InventoryStaff />} />
+              <Route path="orders" element={<OrdersManage />} />
+              <Route element={<RequireRole role="ADMIN" />}>
+                <Route path="analytics" element={<Analytics />} />
+                <Route path="products" element={<ProductsAdmin />} />
+                <Route path="coupons" element={<CouponsAdmin />} />
+                <Route path="users" element={<UsersAdmin />} />
+              </Route>
+            </Route>
           </Route>
-          <Route element={<RequireRole role="ADMIN" />}>
-            <Route path="/dashboard/analytics" element={<Account title="Analytics" />} />
+          <Route element={<main className={access ? 'access-page' : 'auth-page'}><Outlet /></main>}>
+            <Route element={<SignInFlow health={health} />}>
+              <Route path="/login" element={<AccessForm key="login" />} />
+              <Route path="/register" element={<AccessForm key="register" register />} />
+              <Route path="/demo-credentials" element={<DemoCredentials />} />
+              <Route path="/verify-otp" element={<VerifyOtp />} />
+            </Route>
           </Route>
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <Footer health={health} open={open} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      {!access && <Footer health={health} open={open} />}
       {panel && (
-        <Modal key={panel} title={panel === 'Preview' ? current.name : panel} onClose={() => open(null)}>
-          {panel === 'Preview' && (
-            <>
-              <img className="preview" src={current.image} alt={current.alt} />
-              <p>{current.detail}</p>
-              <CopyButton value={window.location.href} label="Copy collection link" success="Link copied" />
-            </>
-          )}
-          {panel === 'Menu' && (
-            <>
-              <Link className="list-item" to="/" onClick={() => open(null)}>Home</Link>
-              <button className="list-item" onClick={() => open('Categories')}>Categories</button>
-              <button className="list-item" onClick={() => open('About Vento')}>About</button>
-            </>
-          )}
-          {['Search', 'Categories'].includes(panel) && (
-            <CollectionList searchable={panel === 'Search'} choose={choose} />
-          )}
-          {panel === 'About Vento' && (
-            <>
-              <p>Vento brings audio, footwear, wearables and bags together in one collection of everyday essentials.</p>
-              <button className="action" onClick={() => open('Categories')}>Browse categories <ArrowRight /></button>
-            </>
-          )}
-          {panel === 'Store status' && <StoreStatus health={health} />}
-        </Modal>
+        <Suspense fallback={null}>
+          <Modal key={panel} title={panel} onClose={() => open(null)}>
+            {panel === 'Shopping cart' && <Suspense fallback={<Skeleton height="15rem" />}><Cart drawer close={() => open(null)} /></Suspense>}
+            {panel === 'Menu' && (
+              <div className="mobile-menu-stack">
+                <button type="button" className="list-item mobile-menu-loc"
+                  onClick={() => requestCurrentLocation()} disabled={detecting}>
+                  <MapPin size={17} />
+                  <span className="mobile-menu-loc-copy">
+                    <small>{detecting ? 'Detecting location…' : location?.postalCode
+                      ? `Delivering to ${location.city && location.city !== location.postalCode ? `${location.city} ` : ''}${location.postalCode}`
+                      : 'Delivering to India'}</small>
+                    <strong>{detecting ? 'Allow in browser' : 'Use current location'}</strong>
+                  </span>
+                  <ArrowRight />
+                </button>
+
+                <div className="mobile-menu-section">
+                  <span className="eyebrow">Account &amp; Lists</span>
+                  {user ? (
+                    <>
+                      <Link className="list-item" to="/account" onClick={() => open(null)}>
+                        <UserRound size={17} /> Hello, {user.name?.trim()?.split(/\s+/)?.[0] || 'Account'} <ArrowRight />
+                      </Link>
+                      <Link className="list-item" to="/orders" onClick={() => open(null)}>
+                        <Package size={17} /> Orders &amp; Returns <ArrowRight />
+                      </Link>
+                      <Link className="list-item" to="/wishlist" onClick={() => open(null)}>
+                        <Heart size={17} /> Wishlist <ArrowRight />
+                      </Link>
+                      {user.role !== 'CUSTOMER' && (
+                        <Link className="list-item" to="/dashboard/inventory" onClick={() => open(null)}>
+                          Dashboard <ArrowRight />
+                        </Link>
+                      )}
+                      <button type="button" className="list-item" onClick={() => { open(null); logout(); }}>
+                        <LogOut size={17} /> Sign out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link className="action fill-cyan nav-signin-cta" to="/login" onClick={() => open(null)}>
+                        Sign in to Vento <ArrowRight size={16} />
+                      </Link>
+                      <Link className="list-item" to="/register" onClick={() => open(null)}>
+                        Create account <ArrowRight />
+                      </Link>
+                    </>
+                  )}
+                </div>
+
+                <div className="mobile-menu-section">
+                  <span className="eyebrow">Browse</span>
+                  <Link className="list-item" to="/" onClick={() => open(null)}>Home <ArrowRight /></Link>
+                  <Link className="list-item" to="/catalog" onClick={() => open(null)}>Catalog <ArrowRight /></Link>
+                  <Link className="list-item" to="/cart" onClick={() => open(null)}>Cart <ArrowRight /></Link>
+                  <button type="button" className="list-item" onClick={() => open('Categories')}>Categories <ArrowRight /></button>
+                  <button type="button" className="list-item" onClick={() => open('About Vento')}>About Vento <ArrowRight /></button>
+                </div>
+              </div>
+            )}
+            {panel === 'Search' && <CatalogSearch submit={search} />}
+            {panel === 'Categories' && <CategoryLinks categories={categories} close={() => open(null)} />}
+            {panel === 'About Vento' && (
+              <>
+                <p>Vento brings electronics, apparel, home goods and accessories together in one collection of everyday essentials.</p>
+                <button className="action" onClick={() => open('Categories')}>Browse categories <ArrowRight /></button>
+              </>
+            )}
+            {panel === 'Store status' && <StoreStatus health={health} />}
+          </Modal>
+        </Suspense>
       )}
     </>
   );

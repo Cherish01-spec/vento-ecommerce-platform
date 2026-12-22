@@ -42,8 +42,8 @@ function CredentialTable() {
     return () => { current = false; };
   }, [attempt, navigate]);
 
-  function choose({ email, password }) {
-    setPrefill({ email, password });
+  function choose({ role, email, password }) {
+    setPrefill({ role, email, password, nonce: Date.now() });
     navigate('/login', { replace: true });
   }
 

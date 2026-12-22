@@ -1,6 +1,8 @@
 import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { ProductVariant } from '../models/ProductVariant.js';
+import { runLazyCleanup } from '../jobs/cleanupReservations.js';
+import { variantRupees } from './rupees.js';
 
 export const pageSize = 12;
 
@@ -50,6 +52,7 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
   }
 
   const pipeline = [
+    variantRupees,
     { $match: match },
     { $set: { availableQty: { $subtract: ['$stockQty', '$reservedQty'] } } },
   ];
@@ -59,7 +62,8 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
   pipeline.push(
     { $sort: { priceCents: 1, sku: 1 } },
     { $project: {
-      sku: 1, attributes: 1, priceCents: 1, compareAtCents: 1, images: 1, availableQty: 1,
+      sku: 1, attributes: 1, priceCents: 1, compareAtCents: 1, images: 1,
+      modelKey: 1, finishHex: 1, zoomImages: 1, spinFrames: 1, availableQty: 1,
       stockStatus: { $switch: {
         branches: [
           { case: { $lte: ['$availableQty', 0] }, then: 'OUT_OF_STOCK' },
@@ -85,6 +89,7 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
 }
 
 export async function listProducts(filters) {
+  await runLazyCleanup();
   const { q, category, brand, page, sort } = filters;
   const match = { isActive: true };
   if (q) match.$text = { $search: q };
@@ -119,6 +124,7 @@ export async function listProducts(filters) {
 }
 
 export async function findProduct(match) {
+  await runLazyCleanup();
   const [product] = await Product.aggregate([
     { $match: { ...match, isActive: true } },
     ...joinVariants({}),

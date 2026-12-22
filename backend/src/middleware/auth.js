@@ -13,3 +13,15 @@ export async function auth(req, res, next) {
   req.user = user;
   next();
 }
+
+export async function optionalAuth(req, res, next) {
+  const session = readSession(req);
+  if (session) {
+    const user = await User.findOne({
+      _id: session.sub, authVersion: session.version, isActive: true,
+      ...(!env.DEMO_MODE && { isDemo: false }),
+    }).select('_id role name').lean();
+    if (user) req.user = user;
+  }
+  next();
+}

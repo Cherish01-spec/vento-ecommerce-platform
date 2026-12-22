@@ -1,14 +1,70 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  Check,
+  Copy,
+  X,
+  Heart,
+  User,
+  Lock,
+  TriangleAlert,
+  MapPin,
+  ShoppingBag,
+  Search,
+  Tag,
+  Package,
+  CreditCard,
+  Wallet,
+  FlaskConical,
+} from "vento-frontend/icons";
 
 const ToastContext = createContext(null);
 export const useToast = () => useContext(ToastContext);
 
-export function Toast({ message, dismiss }) {
+const symbols = {
+  heart: Heart,
+  user: User,
+  lock: Lock,
+  warning: TriangleAlert,
+  pin: MapPin,
+  bag: ShoppingBag,
+  search: Search,
+  tag: Tag,
+  package: Package,
+  card: CreditCard,
+  wallet: Wallet,
+  flask: FlaskConical,
+};
+
+export function StatusIcon({ name, size = 24 }) {
+  const Icon = symbols[name] ?? Check;
   return (
-    <div className="toast" role="status">
-      {message}
-      <button aria-label="Dismiss notification" onClick={dismiss}><X size={17} /></button>
+    <Icon
+      className={"status-icon status-" + name}
+      size={size}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function Toast({ message, dismiss, tone, leaving }) {
+  return (
+    <div className={leaving ? "toast leaving" : "toast"} role="status">
+      <StatusIcon name={tone} size={32} />
+      <div>
+        <strong>{tone === "warning" ? "Please check" : "Vento"}</strong>
+        <div>{message}</div>
+      </div>
+      <button aria-label="Dismiss notification" onClick={dismiss}>
+        <X size={17} />
+      </button>
     </div>
   );
 }
@@ -17,53 +73,93 @@ export function ToastProvider({ children }) {
   const [notice, setNotice] = useState(null);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3200);
+    const timer = setTimeout(
+      () => {
+        setNotice(notice.leaving ? null : { ...notice, leaving: true });
+      },
+      notice.leaving ? 165 : 3050,
+    );
     return () => clearTimeout(timer);
   }, [notice]);
 
   return (
-    <ToastContext.Provider value={message => setNotice({ message })}>
+    <ToastContext.Provider
+      value={(message, tone = "check") => setNotice({ message, tone })}
+    >
       {children}
-      {notice && <Toast message={notice.message} dismiss={() => setNotice(null)} />}
+      {notice && (
+        <Toast
+          message={notice.message}
+          tone={notice.tone}
+          dismiss={() => setNotice({ ...notice, leaving: true })}
+        />
+      )}
     </ToastContext.Provider>
   );
 }
 
-export function CopyButton({ value, label = 'Copy', success = 'Copied', ariaLabel }) {
+export function CopyButton({
+  value,
+  label = "Copy",
+  success = "Copied",
+  ariaLabel,
+}) {
   const notify = useToast();
-  const [state, setState] = useState('idle');
+  const [state, setState] = useState("idle");
   useEffect(() => {
-    if (state !== 'copied') return;
-    const timer = setTimeout(() => setState('idle'), 2000);
+    if (state !== "copied") return;
+    const timer = setTimeout(() => setState("idle"), 2000);
     return () => clearTimeout(timer);
   }, [state]);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setState('copied');
+      setState("copied");
       notify(success);
     } catch {
-      setState('manual');
+      setState("manual");
     }
   }
 
   return (
     <>
-      <button className="action" type="button" aria-label={ariaLabel} onClick={copy}>
-        {state === 'copied' ? <><Check />{success}</> : <><Copy />{label}</>}
+      <button
+        className="action"
+        type="button"
+        aria-label={ariaLabel}
+        onClick={copy}
+      >
+        {state === "copied" ? (
+          <>
+            <Check />
+            {success}
+          </>
+        ) : (
+          <>
+            <Copy />
+            {label}
+          </>
+        )}
       </button>
-      {state === 'manual' && (
-        <label className="manual-copy">Copy manually
-          <input readOnly value={value} onFocus={event => event.target.select()} />
+      {state === "manual" && (
+        <label className="manual-copy">
+          Copy manually
+          <input
+            readOnly
+            value={value}
+            onFocus={(event) => event.target.select()}
+          />
         </label>
       )}
     </>
   );
 }
 
-export function Skeleton({ width = '100%', height = '1em' }) {
-  return <span className="skeleton" aria-hidden="true" style={{ width, height }} />;
+export function Skeleton({ width = "100%", height = "1em" }) {
+  return (
+    <span className="skeleton" aria-hidden="true" style={{ width, height }} />
+  );
 }
 
 export function Modal({ title, children, onClose }) {
@@ -72,17 +168,25 @@ export function Modal({ title, children, onClose }) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
-    dialog.querySelector('[data-initial-focus]')?.focus();
+    dialog.querySelector("[data-initial-focus]")?.focus();
     return () => dialog.close();
   }, []);
 
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={onClose}
-      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div className="modal-body">
         <div className="modal-heading">
           <h2 id={id}>{title}</h2>
-          <button className="round" aria-label="Close dialog" onClick={onClose}><X /></button>
+          <button className="round" aria-label="Close dialog" onClick={onClose}>
+            <X />
+          </button>
         </div>
         <ToastProvider>{children}</ToastProvider>
       </div>

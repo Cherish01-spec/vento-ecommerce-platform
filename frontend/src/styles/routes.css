@@ -1,0 +1,4 @@
+@import "./catalog.css" layer(pages);
+@import "./auth.css" layer(pages);
+@import "./commerce.css" layer(pages);
+@import "./dashboard.css" layer(pages);

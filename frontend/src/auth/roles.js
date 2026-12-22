@@ -1,4 +1,4 @@
-import { Boxes, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { Boxes, ShieldCheck, ShoppingBag } from 'vento-frontend/icons';
 
 export const roles = {
   CUSTOMER: {

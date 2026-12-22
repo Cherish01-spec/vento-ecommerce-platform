@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from './auth/api';
 
 const initial = { status: 'loading', demoMode: false, paymentMode: null };
 
@@ -29,7 +30,7 @@ export function useHealth() {
 
     async function check() {
       try {
-        const response = await fetch('/api/health', {
+        const response = await fetch(apiUrl('health'), {
           signal: controller.signal, cache: 'no-store',
         });
         if (!response.ok) throw new Error('Health check failed');

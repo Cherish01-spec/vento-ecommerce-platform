@@ -1,20 +1,130 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.svg" />
-    <title>Vento — Featured collections</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
     <script>
       try {
-        if (localStorage.getItem('vento.theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark';
+        const storedTheme = localStorage.getItem('vento.theme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = storedTheme;
+        document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', storedTheme);
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
+      try {
+        const navigation = performance.getEntriesByType('navigation')[0]?.type;
+        const shopping = /^\/(checkout|payments?|orders)(\/|$)/.test(location.pathname);
+        const entry = location.pathname === '/' || (navigation === 'reload' && !shopping);
+        if (entry && navigation !== 'back_forward' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.dataset.intro = 'drawing';
         }
       } catch {}
     </script>
+    <link rel="preload" as="image" href="/src/assets/vento-logo-dark.svg" fetchpriority="high" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.svg" />
+    <meta name="description" content="Vento — Modern single-brand e-commerce storefront for electronics, audio, apparel, home lighting, and everyday essentials." />
+    <link rel="preload" href="/src/assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/store.css" />
+    <title>Vento — Shop electronics, apparel, home and accessories</title>
   </head>
   <body>
     <div id="root"></div>
+    <div id="intro" hidden>
+      <svg viewBox="0 0 362 344" aria-label="Vento" role="img">
+        <defs>
+          <!-- Mask the real lockup. The stroke follows the centre of the folded ribbon. -->
+          <mask id="trace">
+            <path d="M34 116 C63 45 100 42 136 122 C171 202 203 198 233 124 C255 61 277 36 330 39"
+              pathLength="1" fill="none" stroke="white" stroke-width="92" />
+          </mask>
+          <clipPath id="symbol"><rect width="362" height="228" /></clipPath>
+          <clipPath id="letters"><rect y="228" width="362" height="116" /></clipPath>
+          <linearGradient id="glint">
+            <stop stop-color="white" stop-opacity="0" />
+            <stop offset=".5" stop-color="white" stop-opacity=".42" />
+            <stop offset="1" stop-color="white" stop-opacity="0" />
+          </linearGradient>
+          <image id="lockup" href="/src/assets/vento-logo-dark.svg" width="362" height="344" fetchpriority="high" />
+          <mask id="silhouette" style="mask-type:alpha"><use href="#lockup" /></mask>
+        </defs>
+        <use href="#lockup" mask="url(#trace)" clip-path="url(#symbol)" />
+        <g mask="url(#silhouette)"><rect class="glint" width="90" height="228" fill="url(#glint)" /></g>
+        <g class="wordmark" clip-path="url(#letters)"><use href="#lockup" /></g>
+        <circle class="tip" r="6" />
+      </svg>
+      <button type="button">Skip</button>
+    </div>
+    <div id="startup" hidden role="alert">
+      <p>Vento is taking longer than expected.</p>
+      <button class="action" onclick="location.reload()">Retry</button>
+    </div>
+    <script>
+      // This runs independently of React so Skip and Retry work even if the bundle stalls.
+      (() => {
+        const html = document.documentElement;
+        const app = document.getElementById('root');
+        const intro = document.getElementById('intro');
+        const startup = document.getElementById('startup');
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        const timeout = setTimeout(() => {
+          finish();
+          startup.hidden = false;
+        }, 8000);
+        let ready = false;
+        let formed = false;
+        function finish() {
+          delete html.dataset.intro;
+          app.inert = false;
+          intro.remove();
+          removeEventListener('keydown', skip, true);
+          removeEventListener('pagehide', finish);
+          motion.removeEventListener('change', finish);
+        }
+        function skip(event) {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            finish();
+          }
+        }
+        function land() {
+          if (!ready || !formed || !intro.isConnected) return;
+          const logo = document.querySelector('header .brand img');
+          if (!logo) return finish();
+          const mark = intro.querySelector('svg');
+          const from = mark.getBoundingClientRect();
+          const to = logo.getBoundingClientRect();
+          if (!to.width || to.top < 0 || to.bottom > innerHeight) return finish();
+          const x = to.left + to.width / 2 - from.left - from.width / 2;
+          const y = to.top + to.height / 2 - from.top - from.height / 2;
+          html.dataset.intro = 'landing';
+          const flight = mark.animate([
+            { transform: 'none' },
+            { transform: `translate(${x}px,${y}px) scale(${to.width / from.width})` }
+          ], { duration: 395, easing: 'cubic-bezier(.55,0,.22,1)', fill: 'forwards' });
+          flight.onfinish = finish;
+        }
+        const mounted = new MutationObserver(() => {
+          if (!app.firstElementChild) return;
+          mounted.disconnect();
+          clearTimeout(timeout);
+          startup.remove();
+          ready = true;
+          land();
+        });
+        mounted.observe(app, { childList: true });
+        if (!html.dataset.intro || !intro.animate) return finish();
+        app.inert = true;
+        intro.hidden = false;
+        intro.querySelector('button').onclick = finish;
+        addEventListener('keydown', skip, true);
+        addEventListener('pagehide', finish);
+        motion.addEventListener('change', finish);
+        setTimeout(() => { formed = true; land(); }, 1000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

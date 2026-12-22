@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { attributePattern, slugPattern } from '../models/Category.js';
-import { categories, products, productDetail, productReviews } from '../controllers/catalog.js';
+import { auth, optionalAuth } from '../middleware/auth.js';
+import {
+  allReviews, categories, lookupLocation, products, productDelivery, productDetail, productReviews, voteReview,
+} from '../controllers/catalog.js';
 
 const slug = z.string().trim().toLowerCase().max(120).regex(slugPattern);
 const integer = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().nonnegative());
 const page = integer.pipe(z.int().min(1).max(1_000_000)).default(1);
+const rating = z.string().regex(/^[1-5]$/).transform(Number).pipe(z.int().min(1).max(5)).optional();
+const reviewSort = z.enum(['helpful', 'newest', 'highest', 'lowest']).default('helpful');
 const value = z.string().trim().min(1).max(80);
 const attributeFilters = z.record(
   z.string().regex(attributePattern),
@@ -41,18 +46,44 @@ const filters = z.strictObject({
   { path: ['maxPrice'], message: 'Maximum price is below minimum.' });
 
 const empty = z.strictObject({});
-function validate(query = empty, params = empty) {
+function validate(query = empty, params = empty, body = empty) {
   return (req, res, next) => {
     res.locals.query = query.parse(req.query);
     res.locals.params = params.parse(req.params);
+    if (body !== empty) res.locals.body = body.parse(req.body ?? {});
     next();
   };
 }
 
 export const catalogRouter = Router();
+const postalCode = z.string().trim().min(4).max(12)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 -]{2,10}[A-Za-z0-9]$/, 'Enter a valid postal or PIN code.');
+const coord = z.string().regex(/^-?\d+(\.\d+)?$/).transform(Number);
+const locationLookup = z.strictObject({
+  postalCode: postalCode.optional(),
+  lat: coord.pipe(z.number().min(-90).max(90)).optional(),
+  lon: coord.pipe(z.number().min(-180).max(180)).optional(),
+}).refine(v => Boolean(v.postalCode) || (Number.isFinite(v.lat) && Number.isFinite(v.lon)),
+  { message: 'Provide a postalCode or lat/lon coordinates.' });
+const reviewObjectId = z.string().regex(/^[a-f\d]{24}$/i);
+
 catalogRouter.get('/categories', validate(), categories);
+catalogRouter.get('/delivery/lookup', validate(locationLookup), lookupLocation);
 catalogRouter.get('/products', validate(filters), products);
 catalogRouter.get('/products/:slug', validate(empty, z.strictObject({ slug })), productDetail);
-catalogRouter.get('/products/:id/reviews', validate(
-  z.strictObject({ page }), z.strictObject({ id: z.string().regex(/^[a-f\d]{24}$/i) }),
+catalogRouter.get('/products/:slug/delivery', validate(
+  z.strictObject({ postalCode }),
+  z.strictObject({ slug }),
+), productDelivery);
+catalogRouter.get('/products/:id/reviews', optionalAuth, validate(
+  z.strictObject({ page, rating, sort: reviewSort }),
+  z.strictObject({ id: reviewObjectId }),
 ), productReviews);
+catalogRouter.get('/reviews', optionalAuth, validate(
+  z.strictObject({ page, rating, sort: reviewSort, q: z.string().trim().min(1).max(120).optional() }),
+), allReviews);
+catalogRouter.post('/reviews/:id/vote', auth, validate(
+  empty,
+  z.strictObject({ id: reviewObjectId }),
+  z.strictObject({ vote: z.enum(['helpful', 'not_helpful']) }),
+), voteReview);
