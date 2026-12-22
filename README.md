@@ -24,7 +24,7 @@ Vento is a single-brand, multi-category e-commerce web application featuring an 
 ```text
 vento/
 ├── frontend/          # React + Vite storefront, 3D viewer, MapLibre route map, dashboards
-├── backend/           # Express 5 API, Mongoose models, seed scripts, Vercel serverless entry
+├── backend/           # Express 5 API, Mongoose models, seed scripts, Vercel Express app (`src/app.js`)
 ├── agents/            # Project specs, credentials, architecture rules, and handoff log
 ├── .gitignore
 ├── LICENSE            # MIT License
