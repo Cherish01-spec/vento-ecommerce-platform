@@ -26,6 +26,7 @@ const settings = z.object({
     }
     return origins;
   }),
+  ALLOW_REGISTRATION: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   DEMO_MODE: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   MONGODB_URI: z.string().trim().regex(/^mongodb(?:\+srv)?:\/\/[^\s]+$/).or(z.literal('')).default(''),
   JWT_SECRET: secret,

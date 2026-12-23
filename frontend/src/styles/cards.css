@@ -18,7 +18,7 @@
   font-weight: 650;
   padding: 4px 10px;
   border-radius: 9px;
-  transition: background-color var(--lift), color var(--lift);
+  transition: background-color var(--theme-motion), color var(--theme-motion);
 }
 @media (hover: hover) and (pointer: fine) {
   .text-action:hover,

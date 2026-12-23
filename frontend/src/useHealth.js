@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from './auth/api';
 
-const initial = { status: 'loading', demoMode: false, paymentMode: null };
+const initial = { status: 'loading', demoMode: false, registrationEnabled: false, paymentMode: null };
 
 export function useHealth() {
   const [health, setHealth] = useState(initial);
@@ -37,6 +37,7 @@ export function useHealth() {
         }
         if (active) setHealth({
           status: 'online', demoMode: data.demoMode, paymentMode: data.paymentMode,
+          registrationEnabled: data.registrationEnabled === true,
         });
       } catch {
         if (active) setHealth({ ...initial, status: 'offline' });

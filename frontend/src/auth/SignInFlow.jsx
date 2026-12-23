@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom';
-import { ArrowUpRight, Check } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom';
+import { Box, Check, ChevronRight, SunMoon, Truck } from 'lucide-react';
+import headphones from '../assets/headphones.webp';
+import { HeroWave } from '../components/Shell';
 import { SessionLoading, useAuth } from '../AuthContext';
-import { StatusIcon, useToast } from '../components/ui';
+import { Spinner, useToast } from '../components/ui';
 import { request } from './api';
 import { roles } from './roles';
 
@@ -35,88 +37,124 @@ export function SignInFlow({ health }) {
     }
   }, [state?.from]);
 
-  if (loading) return <SessionLoading />;
   if (user) return <Navigate to={returnTo || roles[user.role].home} replace />;
-  return <Outlet context={{ health, prefill, setPrefill, challenge, setChallenge, returnTo }} />;
+  const directory = /^\/demo-credentials\/?$/i.test(pathname);
+  const login = /^\/(login|verify-otp)\/?$/i.test(pathname);
+  return (
+    <div className={directory ? 'access-directory' : 'access-split'} data-login={login || undefined}>
+      {!login && <div className="access-backdrop" aria-hidden="true" />}
+      {!directory && (
+        <aside className="access-art" aria-label="Featured product">
+          <div className="access-editorial">
+            <div className="access-kicker">Vento Air Wireless</div>
+            <h2>Sound in motion<span>.</span></h2>
+            <p>Hear every detail. Leave the noise behind.</p>
+          </div>
+          <div className="access-visual">
+            {!login && <HeroWave className="access-wave" idPrefix="access" />}
+            <img className="access-product" src={headphones} width="626" height="612"
+              alt="Vento Air wireless headphones in brushed silver" loading="lazy" decoding="async" />
+          </div>
+          <div className="access-features">
+            <span><Box size={16} /> 3D previews</span>
+            <span><Truck size={16} /> Live tracking</span>
+            <span><SunMoon size={16} /> Light &amp; dark</span>
+          </div>
+        </aside>
+      )}
+      <div className="access-content">
+        {loading ? <SessionLoading /> :
+          <Outlet context={{ health, prefill, setPrefill, challenge, setChallenge, returnTo }} />}
+      </div>
+    </div>
+  );
 }
 
-export function RoleCards() {
-  const { health, prefill, setPrefill } = useFlow();
+export function RoleCards({ disabled, selected, onRoleChange }) {
+  const { setPrefill } = useFlow();
   const notify = useToast();
-  const [accounts, setAccounts] = useState(null);
   const [busyRole, setBusyRole] = useState('');
 
-  useEffect(() => {
-    if (!health.demoMode) return;
-    let active = true;
-    request('demo/credentials')
-      .then(({ credentials }) => {
-        if (!active || !Array.isArray(credentials)) return;
-        const map = {};
-        for (const item of credentials) {
-          if (item?.role && item.email && item.password) map[item.role] = item;
-        }
-        setAccounts(map);
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [health.demoMode]);
+  const accounts = useRef(null);
+  const [confirmation, setConfirmation] = useState(null);
 
-  async function fillRole(role, label) {
-    if (busyRole) return;
-    let entry = accounts?.[role];
-    if (!entry) {
-      setBusyRole(role);
-      try {
-        const { credentials } = await request('demo/credentials');
-        const map = {};
-        for (const item of credentials ?? []) {
-          if (item?.role && item.email && item.password) map[item.role] = item;
-        }
-        setAccounts(map);
-        entry = map[role];
-      } catch (failure) {
-        notify(failure.message || 'Demo accounts are unavailable right now.', 'warning');
-        return;
-      } finally {
-        setBusyRole('');
-      }
-    }
-    if (!entry?.email || !entry?.password) {
-      notify('Demo account credentials unavailable.', 'warning');
+  useEffect(() => {
+    if (!confirmation) return;
+    const timer = setTimeout(() => setConfirmation(null), 2100);
+    return () => clearTimeout(timer);
+  }, [confirmation]);
+
+  async function fillRole(role) {
+    if (busyRole || disabled) return;
+    if (selected === role) {
+      setPrefill(null);
+      setConfirmation(null);
+      onRoleChange();
       return;
     }
-    setPrefill({ role, email: entry.email, password: entry.password, nonce: Date.now() });
-    notify(`${label} demo credentials filled.`);
+    setBusyRole(role);
+    try {
+      // Keep demo data only for the lifetime of this mounted picker.
+      accounts.current ??= (await request('demo/credentials')).credentials;
+      const entry = accounts.current?.find(item => item.role === role);
+      if (!entry?.email || !entry.password) throw new Error('Demo account credentials unavailable.');
+      setPrefill({ role, email: entry.email, password: entry.password, nonce: Date.now() });
+      onRoleChange();
+      setConfirmation({ role });
+    } catch (failure) {
+      notify(failure.message || 'Demo accounts are unavailable right now.', 'warning');
+    } finally {
+      setBusyRole('');
+    }
   }
 
   return (
     <section className="demo-roles" aria-labelledby="demo-heading">
-      <h2 id="demo-heading">Try a demo account</h2>
-      <div>
-        {Object.entries(roles).map(([role, { label, icon: Icon, summary }]) => {
-          const active = prefill?.role === role || (accounts?.[role]?.email && prefill?.email === accounts[role].email);
-          return (
-            <button key={role} type="button"
-              aria-pressed={Boolean(active)}
-              disabled={busyRole === role}
-              onClick={() => fillRole(role, label)}>
-              <span className={'role-icon ' + role}><Icon size={20} /></span>
-              <span>{label}<small>{summary}</small></span>
-              {active ? <Check size={17} /> : <ArrowUpRight size={17} />}
-            </button>
-          );
-        })}
+      <div className="role-heading">
+        <div className="role-feedback">
+          <h2 id="demo-heading">Demo accounts</h2>
+          {confirmation && selected === confirmation.role && (
+            <span className="role-toast" aria-hidden="true">
+              <Check size={14} /> {roles[confirmation.role].label} autofilled
+            </span>
+          )}
+        </div>
+        <Link to="/demo-credentials">View credentials <ChevronRight size={15} /></Link>
+      </div>
+      <span className="sr-only" role="status">
+        {selected && `${roles[selected].label} demo credentials filled. Choose Sign in to continue.`}
+      </span>
+      <div className="role-options">
+        {Object.entries(roles).map(([role, { label, icon: Icon }]) => (
+          <button key={role} type="button" className={role} aria-pressed={selected === role}
+            aria-busy={busyRole === role}
+            disabled={disabled || !!busyRole} onClick={() => fillRole(role)}>
+            <span className="role-icon">
+              {busyRole === role ? <Spinner /> : selected === role ? <Check size={18} /> : <Icon size={18} />}
+            </span>
+            {label}
+            <small>{selected === role ? 'Clear' : 'Autofill'}</small>
+          </button>
+        ))}
       </div>
     </section>
   );
 }
 
-export function AuthCard({ label = 'Vento account', title, children }) {
+export function AuthHeading({ title, subtitle }) {
+  return (
+    <div className="auth-heading">
+      <h1>{title}<span aria-hidden="true">.</span></h1>
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+  );
+}
+
+export function AuthCard({ title, subtitle, showLock, children }) {
   return (
     <section className="auth-card">
-      <div className="eyebrow"><StatusIcon name="lock" size={46} />{label}</div>
-      <h1>{title}<span>.</span></h1>
+      <AuthHeading title={title} subtitle={subtitle} />
+      {showLock && <span className="login-lock" aria-hidden="true"><span /></span>}
       {children}
     </section>
   );

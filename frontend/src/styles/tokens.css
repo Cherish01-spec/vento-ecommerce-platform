@@ -5,7 +5,7 @@
   --control-radius: 11px;
   --compact-radius: 8px;
   --hero-radius: clamp(24px, 2vw, 28px);
-  --theme-motion: 280ms var(--ease);
+  --theme-motion: var(--lift);
   --focus-ring: 2px solid var(--focus);
   --gap: clamp(16px, 1.55vw, 24px);
   --gutter: clamp(24px, 4.2vw, 64px);
@@ -28,6 +28,10 @@
   --on-cyan: #05050a;
   --on-lime: #05050a;
   --on-pink: #fff;
+  --auth-paper: #fff;
+  --auth-ground: #f5f7fa;
+  --auth-cta: var(--vento-obsidian);
+  --auth-ink: #fff;
   --bg-page: #e3e8ee;
   --bg-secondary: #dde4ec;
   --bg-surface: #e8edf3;
@@ -88,6 +92,10 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+  --auth-paper: var(--bg-surface);
+  --auth-ground: var(--bg-page);
+  --auth-cta: var(--vento-cyan);
+  --auth-ink: var(--on-cyan);
   --bg-page: #191b1d;
   --bg-secondary: #1d1f22;
   --bg-surface: #24272a;
@@ -129,6 +137,9 @@
   --shade: #0009;
   --scrim: #000a;
 }
+
+/* Change paint properties together without interrupting movement or scrolling. */
+:root[data-theme-switching] { --theme-motion: 0s; }
 
 @media (max-width: 700px) {
   :root {

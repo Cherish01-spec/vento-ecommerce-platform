@@ -24,8 +24,10 @@ function lazyPage(load, name) {
 }
 
 const SignInFlow = lazyPage(() => import('./auth/SignInFlow'), 'SignInFlow');
-const AccessForm = lazyPage(() => import('./auth/AccessForm'), 'AccessForm');
-const DemoCredentials = lazyPage(() => import('./auth/DemoCredentials'), 'DemoCredentials');
+const accessFormPage = () => import('./auth/AccessForm');
+const credentialsPage = () => import('./auth/DemoCredentials');
+const AccessForm = lazyPage(accessFormPage, 'AccessForm');
+const DemoCredentials = lazyPage(credentialsPage, 'DemoCredentials');
 const VerifyOtp = lazyPage(otpPage, 'VerifyOtp');
 const Account = lazyPage(() => import('./auth/Account'), 'Account');
 const Catalog = lazyPage(() => import('./catalog/Catalog'), 'Catalog');
@@ -49,7 +51,7 @@ const Analytics = lazyPage(analytics, 'Analytics');
 
 const titles = {
   '/catalog': 'Product catalog', '/cart': 'Shopping cart', '/checkout': 'Checkout',
-  '/login': 'Sign in', '/register': 'Create an account', '/verify-otp': 'Verify your code',
+  '/login': 'Sign in', '/register': 'Registration', '/verify-otp': 'Verify your code',
   '/demo-credentials': 'Demo accounts', '/account': 'My account', '/wishlist': 'Wishlist',
   '/orders': 'My orders', '/reviews': 'Product reviews', '/dashboard/inventory': 'Inventory',
   '/dashboard/orders': 'Order fulfillment', '/dashboard/analytics': 'Store analytics',
@@ -102,9 +104,12 @@ export default function App() {
     // Start direct navigation requests while the lazy route chunk downloads.
     if (pathname === '/catalog') warmCatalog('products?' + new URLSearchParams(query));
     if (/^\/products\/[a-z0-9-]+$/.test(pathname)) warmCatalog(pathname.slice(1));
+    // Fetch the matched form alongside its lazy parent.
+    if (pathname === '/login' || pathname === '/register') accessFormPage().catch(() => {});
+    if (pathname === '/demo-credentials') credentialsPage().catch(() => {});
     document.title = 'Vento — ' + pageTitle(pathname, query);
   }, [pathname, query]);
-  const access = /^\/(login|register)\/?$/i.test(pathname);
+  const access = /^\/(login|register|verify-otp|demo-credentials)\/?$/i.test(pathname);
   const categories = useCatalogData(access ? null : 'categories');
   const [panel, open] = useState(null);
   const previousPath = useRef(pathname);
@@ -145,7 +150,8 @@ export default function App() {
 
   return (
     <>
-      {access ? <AccessHeader health={health} /> : <Navbar categoriesData={categories} open={open} />}
+      {access ? <AccessHeader /> :
+        <Navbar categoriesData={categories} open={open} registrationEnabled={health.registrationEnabled} />}
       <Suspense fallback={<RouteSkeleton />}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -175,7 +181,7 @@ export default function App() {
               </Route>
             </Route>
           </Route>
-          <Route element={<main className={access ? 'access-page' : 'auth-page'}><Outlet /></main>}>
+          <Route element={<main className="access-page"><Outlet /></main>}>
             <Route element={<SignInFlow health={health} />}>
               <Route path="/login" element={<AccessForm key="login" />} />
               <Route path="/register" element={<AccessForm key="register" register />} />
@@ -232,9 +238,11 @@ export default function App() {
                       <Link className="action fill-cyan nav-signin-cta" to="/login" onClick={() => open(null)}>
                         Sign in to Vento <ArrowRight size={16} />
                       </Link>
-                      <Link className="list-item" to="/register" onClick={() => open(null)}>
-                        Create account <ArrowRight />
-                      </Link>
+                      {health.registrationEnabled && (
+                        <Link className="list-item" to="/register" onClick={() => open(null)}>
+                          Create account <ArrowRight />
+                        </Link>
+                      )}
                     </>
                   )}
                 </div>

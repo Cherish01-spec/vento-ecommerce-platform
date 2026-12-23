@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SessionLoading } from '../AuthContext';
 import { CopyButton } from '../components/ui';
 import { request } from './api';
-import { useFlow } from './SignInFlow';
+import { AuthHeading, useFlow } from './SignInFlow';
 import { roles } from './roles';
 
 export function DemoCredentials() {
@@ -49,9 +49,9 @@ function CredentialTable() {
 
   return (
     <section className="auth-card credentials">
-      <Link className="back-link" to="/login"><ArrowLeft size={16} /> Back to login</Link>
-      <h1>Demo credentials<span>.</span></h1>
-      <p>Choose a role to fill in the login form, or copy each field separately.</p>
+      <Link className="back-link" to="/login"><ArrowLeft size={16} /> Back to sign in</Link>
+      <AuthHeading title="Demo credentials"
+        subtitle="Choose a role to autofill sign-in or copy the details. Demo orders incur no real charges." />
       {error ? (
         <p role="alert">{error} <button onClick={() => { setError(''); setAttempt(n => n + 1); }}>Retry</button></p>
       ) : !accounts ? <SessionLoading /> : (
@@ -81,7 +81,7 @@ function CredentialTable() {
                       <CopyButton value={password} ariaLabel={'Copy ' + label + ' password'} />
                     </div>
                   </td>
-                  <td><button className="action" onClick={() => choose(account)}>
+                  <td><button className="auth-submit" onClick={() => choose(account)}>
                     Use on Login <ArrowRight />
                   </button></td>
                 </tr>

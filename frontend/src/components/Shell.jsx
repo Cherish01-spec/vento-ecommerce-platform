@@ -8,17 +8,18 @@ import { useAuth } from '../AuthContext';
 import { useCart } from '../CartContext';
 import { useDeliveryLocation } from '../LocationContext';
 import { useTheme } from '../ThemeContext';
-import light from '../assets/vento-logo-light.svg';
+// The intro preloads the dark logo. Keep the matching light wordmark ready for the first switch.
+import light from '../assets/vento-logo-light.svg?inline';
 import dark from '../assets/vento-logo-dark.svg';
 import icon from '../assets/vento-icon.svg';
 import { Skeleton, Spinner } from './ui';
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const Icon = isDark ? Sun : Moon;
   return (
-    <button data-tip={isDark ? 'Light theme' : 'Dark theme'} className="round theme" onClick={toggleTheme}
+    <button data-tip={isDark ? 'Light theme' : 'Dark theme'} className={compact ? 'access-toggle theme' : 'round theme'} onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
       <Icon key={theme} size={18} />
     </button>
@@ -55,10 +56,10 @@ export function AccessHeader() {
     <header className="access-header">
       <nav aria-label="Account navigation">
         <Link to="/" className="brand" aria-label="Vento home">
-          <img decoding="async" width="44" height="42" src={theme === 'dark' ? dark : light} alt="Vento" />
+          <img decoding="sync" width="44" height="42" src={theme === 'dark' ? dark : light} alt="Vento" />
         </Link>
-        <Link to="/" className="btn-secondary"><ArrowLeft size={17} /> Back to store</Link>
-        <ThemeToggle />
+        <Link to="/" className="access-store"><ArrowLeft size={16} /> Store</Link>
+        <ThemeToggle compact />
       </nav>
     </header>
   );
@@ -95,7 +96,7 @@ function CategoriesDropdown({ categoriesData, close }) {
   );
 }
 
-export function Navbar({ open, categoriesData }) {
+export function Navbar({ open, categoriesData, registrationEnabled }) {
   const { theme } = useTheme();
   const { user, loading, logout, signingOut } = useAuth();
   const { totalCount } = useCart();
@@ -175,7 +176,7 @@ export function Navbar({ open, categoriesData }) {
       <div className="wrap nav-shell">
         <div className="nav-primary" aria-label="Store command bar">
           <Link to="/" className="brand" aria-label="Vento home">
-            <img decoding="async" className="brand-wordmark" width="42" height="40" src={theme === 'dark' ? dark : light} alt="Vento" />
+            <img decoding="sync" className="brand-wordmark" width="42" height="40" src={theme === 'dark' ? dark : light} alt="Vento" />
             <img decoding="async" className="brand-icon" width="28" height="28" src={icon} alt="Vento" />
           </Link>
 
@@ -251,9 +252,11 @@ export function Navbar({ open, categoriesData }) {
                           onClick={() => setHoverMenu(null)}>
                           Sign in to Vento <ArrowRight size={15} />
                         </Link>
-                        <Link className="list-item" role="menuitem" to="/register" onClick={() => setHoverMenu(null)}>
-                          Create account <ArrowRight />
-                        </Link>
+                        {registrationEnabled && (
+                          <Link className="list-item" role="menuitem" to="/register" onClick={() => setHoverMenu(null)}>
+                            Create account <ArrowRight />
+                          </Link>
+                        )}
                         <button type="button" className="list-item" role="menuitem"
                           onClick={() => { setHoverMenu(null); requestCurrentLocation(); }}>
                           <MapPin size={16} /> Use current location <ArrowRight />

@@ -867,7 +867,7 @@ span.status-icon {
 /* Orders List upgrades */
 .order-history-clickable {
   cursor: pointer;
-  transition: box-shadow var(--hover-motion);
+  transition: box-shadow var(--theme-motion);
 }
 @media (hover: hover) and (pointer: fine) {
   .order-history-clickable:hover {
@@ -1517,7 +1517,7 @@ span.status-icon {
   padding: 8px 12px;
   margin-top: -6px;
   border-radius: 12px;
-  transition: background-color var(--hover-motion), box-shadow var(--hover-motion);
+  transition: background-color var(--theme-motion), box-shadow var(--theme-motion);
 }
 .checkpoint-trigger.is-focused {
   background: var(--socket);

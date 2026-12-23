@@ -63,7 +63,6 @@
     user-select: none;
   }
   body {
-    transition: background-color var(--theme-motion), color var(--theme-motion);
     margin: 0;
     background: var(--bg-page);
     color: var(--text-primary);
@@ -112,7 +111,7 @@ svg.status-icon {
 svg.status-warning { color: var(--warning); }
 
 /* Raised panels and shallower nested surfaces. */
-:where(.auth-card, .commerce-empty, .checkout-card, .cart-row, .order-history-card, .order-card,
+:where(.commerce-empty, .checkout-card, .cart-row, .order-history-card, .order-card,
   .summary-card, .dash-sidebar, .table-scroll, .catalog-message, .review-panel,
   .gallery-stage, .kpi-card) {
   min-width: 0;
@@ -200,7 +199,7 @@ svg.status-warning { color: var(--warning); }
 @media (hover: hover) and (pointer: fine) {
   :where(.dash-table tr:hover td) { background: var(--bg-secondary); }
   :where(.dash-nav a):hover:not([aria-current]) { box-shadow: var(--key); }
-  :where(button:enabled, .round, .action, .account-link, .btn-secondary, .demo-roles a, .shortcut-tile,
+  :where(button:enabled, .round, .action, .account-link, .btn-secondary, .shortcut-tile,
     .payment-option):hover:not(:active,[aria-pressed=true],.selected,:disabled) { transform: translateY(-1px); }
   :is(.round,.btn-secondary,.filter-pill,.pagination button,.qty-stepper button,.options button,.shortcut-tile):not(:disabled,:active,[aria-pressed=true]):hover:not(.active) { box-shadow: var(--lifted); }
   :is(.action,.account-link):not(:disabled,:active,.copy-value *):hover {
@@ -223,7 +222,7 @@ svg.status-warning { color: var(--warning); }
   .order-history-clickable:active { background-color: var(--socket); }
 }
 :is(.action,.round,.btn-secondary,.options button,.qty-stepper button,.account-link,.pagination button,.filter-toggle,.tile,.remove-btn,.list-item,.shortcut-tile,.product-card,.brand,.thumbnails button,.filter-pill,.price-range button,.coupon-form button,.payment-option,.address-option,.star-buttons button,
-  .toggle-pill,.demo-roles a,.attr-row button,.dash-search button,.address-delete,.active-filters button,.btn-danger-outline):not(:disabled,[aria-pressed=true],.selected):active { box-shadow: var(--pressed); }
+  .toggle-pill,.attr-row button,.dash-search button,.address-delete,.active-filters button,.btn-danger-outline):not(:disabled,[aria-pressed=true],.selected):active { box-shadow: var(--pressed); }
 :is(button, input, textarea, select):disabled {
   cursor: not-allowed;
   color: var(--text-muted);
@@ -253,16 +252,14 @@ html { scroll-padding-top: 100px; }
   border: 0;
   box-shadow: var(--inset);
   min-height: 44px;
-  transition: background-color var(--theme-motion), box-shadow var(--lift);
+  transition: background-color var(--theme-motion), box-shadow var(--theme-motion);
 }
-:is(input, textarea, select):focus-visible { box-shadow: var(--pressed); }
 :is(.input-wrap, .catalog-search, .dash-search) input {
   outline-offset: 0;
   border-radius: var(--compact-radius);
   background: transparent;
   box-shadow: none;
 }
-:is(.input-wrap, .catalog-search, .dash-search):has(input:focus-visible) { box-shadow: var(--pressed); }
 :is(.input-wrap, .catalog-search, .dash-search) { padding-inline: 15px 6px; align-items: center; gap: 8px; }
 :is(.input-wrap, .catalog-search) { min-height: 46px; }
 :is(.catalog-search, .input-wrap) button { width: 38px; height: 38px; flex: none; color: var(--text-muted); background: none; box-shadow: none; }
@@ -270,6 +267,17 @@ html { scroll-padding-top: 100px; }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
 .input-wrap button svg { animation: settle var(--lift); }
 input:autofill, .input-wrap input:autofill { -webkit-text-fill-color: var(--text-primary); box-shadow: inset 0 0 0 100px var(--socket); }
+/* One neutral underline for the active field. Keep system outlines in forced colors. */
+:is(input, textarea, select):focus-visible { outline-color: var(--text-primary); }
+@media (forced-colors: none) {
+  :is(input:not([type=checkbox], [type=radio]), textarea, select):focus-visible {
+    outline: none;
+    box-shadow: inset 0 -3px var(--text-primary);
+  }
+  input:autofill:focus-visible {
+    box-shadow: inset 0 -3px var(--text-primary), inset 0 0 0 100px var(--socket);
+  }
+}
 input:read-only:not([type=radio],[type=checkbox]) { color: var(--text-muted); cursor: text; }
 :where(input,textarea):not(:placeholder-shown) { font-weight: 580; }
 :where(.field-error,.table-error,.stock-warn,[role=alert]) { color: var(--negative); }
@@ -362,7 +370,6 @@ input[type=checkbox]:not([role=switch]):checked::before {
 :is(.qty-stepper button:enabled, .toggle-pill, .attr-row button, .dash-table .btn-secondary, .active-filters button) { box-shadow: var(--low); }
 :is(.toggle-pill, .dash-table .btn-secondary, .dash-table .btn-danger-outline, .tag-pill, .demo-pill, .stock-badge) { border-radius: var(--compact-radius); }
 :is(.address-option, .payment-option):active { transform: translateY(2px); transition-duration: var(--press); }
-:is(.payment-option,.address-option):has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 3px; }
 :is(.dash-search,.catalog-search,.input-wrap):has(input:focus-visible) > svg { color: var(--accent-text); translate: 2px; }
 :is(.tag-pill,.demo-pill,.stock-badge,.cart-thumb) { box-shadow: var(--small-bevel), 1px 2px 2px var(--cast); }
 .qty-stepper { background: var(--socket); box-shadow: var(--inset); }
@@ -589,6 +596,20 @@ html[data-intro] { background: black; }
    stable so lifting the stage cannot restart the page transition. */
 html[data-intro] #root :is(main, .pitch, .theme svg, .cart-badge),
 html[data-intro=drawing] #root .hero-product { animation-duration: 1ms; }
+/* Only snapshot the outgoing palette. The live page can still receive taps. */
+:root[data-theme-reveal] { view-transition-name: none; }
+:root[data-theme-reveal]::view-transition { pointer-events: none; }
+:root[data-theme-reveal]::view-transition-group(root) { animation: none; }
+:root[data-theme-reveal]::view-transition-old(root) {
+  mix-blend-mode: normal;
+  animation: theme-reveal 230ms cubic-bezier(.25, .1, .3, 1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(142% at 0 100%); }
+  to { clip-path: circle(0 at 0 100%); }
+}
+.theme svg { pointer-events: none; }
+
 @keyframes tap {
   from { scale: .89; opacity: .52; }
   60% { scale: 1.06; }
@@ -612,7 +633,7 @@ button[aria-busy=true]:not(:has(.action-spinner))::after {
 }
 
 .action svg, .text-action svg, .list-item svg, .btn-secondary svg, footer svg, .search svg, .catalog-search svg, .dash-search svg, .input-wrap svg {
-  transition: translate var(--lift), color var(--lift);
+  transition: translate var(--lift), color var(--theme-motion);
 }
 @media (hover: hover) and (pointer: fine) {
   :is(.action,.text-action,.list-item):hover .lucide-arrow-right { translate: 3px; }

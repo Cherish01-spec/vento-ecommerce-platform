@@ -47,7 +47,15 @@ const customer = [database, auth, requireRole('CUSTOMER')];
 const byIp = throttle(60);
 const byEmail = throttle(20, req => `${ipKeyGenerator(req.ip)}:${req.body.email}`);
 
-authRouter.post('/register', byIp, validate({
+function requireRegistration(req, res, next) {
+  if (!env.ALLOW_REGISTRATION) {
+    throw new ApiError(403, 'REGISTRATION_RESTRICTED',
+      'New account creation is currently restricted. Please sign in using one of the available demo accounts.');
+  }
+  next();
+}
+
+authRouter.post('/register', requireRegistration, byIp, validate({
   name: z.string().trim().min(1).max(100),
   email: email.refine(value => !value.endsWith('@vento.demo')),
   password,
