@@ -5,7 +5,7 @@ import headphones from '../assets/headphones.webp';
 import { HeroWave } from '../components/Shell';
 import { SessionLoading, useAuth } from '../AuthContext';
 import { Spinner, useToast } from '../components/ui';
-import { request } from './api';
+import { apiRequest } from './api';
 import { roles } from './roles';
 
 export const useFlow = () => useOutletContext();
@@ -79,6 +79,21 @@ export function RoleCards({ disabled, selected, onRoleChange }) {
   const [confirmation, setConfirmation] = useState(null);
 
   useEffect(() => {
+    // Share one in-flight request with early taps. Retry on selection if prefetch failed.
+    const controller = new AbortController();
+    const signal = AbortSignal.any?.([controller.signal, AbortSignal.timeout(8000)]);
+    const work = apiRequest('demo/credentials', { silent: true, signal });
+    accounts.current = work;
+    work.catch(() => {
+      if (accounts.current === work) accounts.current = null;
+    });
+    return () => {
+      accounts.current = undefined;
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!confirmation) return;
     const timer = setTimeout(() => setConfirmation(null), 2100);
     return () => clearTimeout(timer);
@@ -93,15 +108,18 @@ export function RoleCards({ disabled, selected, onRoleChange }) {
       return;
     }
     setBusyRole(role);
+    accounts.current ??= apiRequest('demo/credentials');
     try {
-      // Keep demo data only for the lifetime of this mounted picker.
-      accounts.current ??= (await request('demo/credentials')).credentials;
-      const entry = accounts.current?.find(item => item.role === role);
+      const { credentials } = await accounts.current;
+      if (!accounts.current) return;
+      const entry = credentials?.find(item => item.role === role);
       if (!entry?.email || !entry.password) throw new Error('Demo account credentials unavailable.');
       setPrefill({ role, email: entry.email, password: entry.password, nonce: Date.now() });
       onRoleChange();
       setConfirmation({ role });
     } catch (failure) {
+      if (accounts.current === undefined) return;
+      accounts.current = null;
       notify(failure.message || 'Demo accounts are unavailable right now.', 'warning');
     } finally {
       setBusyRole('');

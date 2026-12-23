@@ -5,6 +5,9 @@ const API_PREFIX = rawBase
   ? (rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`)
   : '/api';
 const TOKEN_KEY = 'vento.sessionToken';
+const signInSteps = new Set(['auth/login', 'auth/verify-otp', 'auth/resend-otp']);
+let supportsAuthForm = false;
+let demoMode = false;
 
 export function getSessionToken() {
   try {
@@ -45,24 +48,36 @@ async function send(path, { method, body, headers, signal, keepalive = false }) 
   const verb = method ?? (hasBody ? 'POST' : 'GET');
   const shared = verb === 'GET' && publicCatalog(path);
   const anonymous = shared || path === 'health' || path === 'demo/credentials';
-  const token = anonymous ? '' : getSessionToken();
+  const signingIn = verb === 'POST' && signInSteps.has(path);
+  const token = anonymous || signingIn ? '' : getSessionToken();
+  const url = apiUrl(path);
+  // Flat, pre-session fields need no bearer header or JSON preflight across origins.
+  const form = signingIn && supportsAuthForm && new URL(url, location.href).origin !== location.origin;
+  const shortAuth = signingIn && (demoMode || path === 'auth/verify-otp');
+  const timeout = verb === 'GET' ? 8000 : shortAuth ? 10_000 : 40_000;
   let response, result;
   try {
-    response = await fetch(apiUrl(path), {
+    response = await fetch(url, {
       method: verb,
       credentials: anonymous ? 'omit' : 'include',
       cache: shared ? 'default' : 'no-store',
       keepalive,
-      signal: signal ?? AbortSignal.timeout(verb === 'GET' ? 8000 : 40_000),
+      signal: signal ?? AbortSignal.timeout(timeout),
+      ...(signingIn && { priority: 'high' }),
       headers: {
-        ...(hasBody && { 'Content-Type': 'application/json' }),
+        ...(hasBody && !form && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...headers,
       },
-      ...(hasBody && { body: JSON.stringify(body) }),
+      ...(hasBody && { body: form ? new URLSearchParams(body) : JSON.stringify(body) }),
     });
     result = await response.json();
-  } catch {
+  } catch (error) {
+    if (signingIn && error.name === 'TimeoutError') {
+      throw new Error(path === 'auth/login'
+        ? 'Sign-in timed out. Please try again.'
+        : 'The request timed out. Sign in again for a new code.');
+    }
     throw new Error('Could not reach Vento. Check your connection and try again.');
   }
 
@@ -74,6 +89,11 @@ async function send(path, { method, body, headers, signal, keepalive = false }) 
       details: failure?.details,
       retryAfter: failure?.details?.retryAfter,
     });
+  }
+  // Keep JSON compatibility during independent frontend and API deployments.
+  if (path === 'health') {
+    supportsAuthForm = result.data.supportsAuthForm === true;
+    demoMode = result.data.demoMode === true;
   }
   return result.data;
 }

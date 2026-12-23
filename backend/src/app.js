@@ -1,4 +1,6 @@
-import { timing } from './middleware/timing.js';
+import { outsideRequest, timing } from './middleware/timing.js';
+import { waitUntil } from '@vercel/functions';
+import { connectDb } from './config/db.js';
 import express from 'express';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
@@ -51,6 +53,10 @@ app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRouter);
 if (env.DEMO_MODE) {
   app.get('/api/demo/credentials', (req, res) => {
+    // Start the shared pool while the visitor chooses a role, without delaying autofill.
+    if (process.env.VERCEL && env.MONGODB_URI) {
+      waitUntil(outsideRequest(connectDb).catch(() => console.warn('Demo connection warmup deferred.')));
+    }
     const credentials = demoUsers.map(({ role, email, password }) => ({ role, email, password }));
     res.json({ ok: true, data: { credentials } });
   });

@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
-import { otpPage, warmDestination } from '../preload';
+import { otpPage } from '../preload';
 import { Skeleton, Spinner, useToast } from '../components/ui';
 import { AuthCard, RoleCards, useFlow } from './SignInFlow';
 import { request } from './api';
@@ -20,7 +20,7 @@ function RegistrationLock({ demo }) {
 }
 
 export function AccessForm({ register = false }) {
-  const { health, prefill, returnTo, setChallenge } = useFlow();
+  const { health, prefill, setChallenge } = useFlow();
   const navigate = useNavigate();
   const notify = useToast();
   const pending = useRef(false);
@@ -32,6 +32,10 @@ export function AccessForm({ register = false }) {
   const selected = demo && prefill && editedNonce !== prefill.nonce ? prefill.role : null;
   const locked = !health.registrationEnabled;
   const checking = health.status === 'loading';
+
+  useEffect(() => {
+    if (!register && !navigator.connection?.saveData) otpPage().catch(() => {});
+  }, [register]);
 
   if (register && checking) {
     return <section className="auth-card" aria-busy="true"><Skeleton height="3rem" /><Skeleton height="6rem" /></section>;
@@ -58,8 +62,6 @@ export function AccessForm({ register = false }) {
         notify('Account created. Log in to continue.');
         navigate('/login', { replace: true });
       } else {
-        otpPage().catch(() => {});
-        if (prefill?.email === email || returnTo) warmDestination(prefill?.role, returnTo);
         const data = await request('auth/login', { email, password });
         setChallenge({ ...data, roleHint: prefill?.email === email ? prefill.role : null, email, resendAt: Date.now() + 60_000 });
         navigate('/verify-otp');

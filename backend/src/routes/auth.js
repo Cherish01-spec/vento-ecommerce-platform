@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, urlencoded } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -34,7 +34,9 @@ export const authRouter = Router();
 authRouter.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   const origin = req.get('origin');
-  if (req.method === 'POST' && origin && !env.CORS_ORIGINS.includes(origin)) {
+  // Simple form POSTs can cross origins without a preflight. Require a trusted Origin.
+  if (req.method === 'POST' && (origin || req.is('application/x-www-form-urlencoded'))
+    && !env.CORS_ORIGINS.includes(origin)) {
     throw new ApiError(403, 'FORBIDDEN', 'Untrusted request origin.');
   }
   empty.parse(req.query);
@@ -45,6 +47,7 @@ authRouter.post('/logout', validate({}), logout);
 
 const customer = [database, auth, requireRole('CUSTOMER')];
 const byIp = throttle(60);
+const authForm = urlencoded({ extended: false, limit: '2kb' });
 const byEmail = throttle(20, req => `${ipKeyGenerator(req.ip)}:${req.body.email}`);
 
 function requireRegistration(req, res, next) {
@@ -60,7 +63,7 @@ authRouter.post('/register', requireRegistration, byIp, validate({
   email: email.refine(value => !value.endsWith('@vento.demo')),
   password,
 }), byEmail, database, register);
-authRouter.post('/login', byIp, validate({ email, password }), byEmail, database, login);
-authRouter.post('/verify-otp', byIp, validate({ pendingToken, otp }), database, verify);
-authRouter.post('/resend-otp', byIp, validate({ pendingToken }), database, resend);
+authRouter.post('/login', byIp, authForm, validate({ email, password }), byEmail, database, login);
+authRouter.post('/verify-otp', byIp, authForm, validate({ pendingToken, otp }), database, verify);
+authRouter.post('/resend-otp', byIp, authForm, validate({ pendingToken }), database, resend);
 authRouter.get('/me', ...customer, validate({}), me);

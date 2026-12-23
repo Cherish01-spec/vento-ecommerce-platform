@@ -42,6 +42,10 @@ function CodeForm() {
   const isDemo = health.demoMode && Boolean(demoOtp);
 
   useEffect(() => {
+    warmDestination(challenge.roleHint, returnTo);
+  }, [challenge.roleHint, returnTo]);
+
+  useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -84,7 +88,6 @@ function CodeForm() {
     event.preventDefault();
     if (expired || pending.current || code.length !== 6) return;
     pending.current = true;
-    warmDestination(challenge.roleHint, returnTo);
     setBusy('verify');
     setError('');
     try {
