@@ -5,6 +5,7 @@ import { Order } from '../models/Order.js';
 import { Payment } from '../models/Payment.js';
 import { Product } from '../models/Product.js';
 import { ProductVariant } from '../models/ProductVariant.js';
+import { addOrderMedia } from '../services/orderMedia.js';
 import { applyTrackingTransition, withSynthesizedTracking } from '../services/routeNetwork.js';
 import { transaction } from '../services/stockService.js';
 
@@ -136,6 +137,7 @@ export async function listStaffOrders(req, res) {
     Order.countDocuments(filter),
   ]);
 
+  await addOrderMedia(orders);
   ok(res, {
     orders: orders.map(o => withSynthesizedTracking(inRupees(o))),
     page,

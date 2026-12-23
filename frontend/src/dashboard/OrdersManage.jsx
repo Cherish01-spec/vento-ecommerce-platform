@@ -1,3 +1,4 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, Download, ExternalLink, MapPin, RotateCw, Search, Truck } from 'lucide-react';
@@ -8,7 +9,7 @@ import {
   downloadOrderInvoice, orderStatusLabels, paymentMethodLabels, paymentStatusLabels,
 } from '../commerce/ordersApi';
 import { saveStaffTrackingNote } from '../commerce/tracking';
-import { Modal, Skeleton, StatusIcon, useToast } from '../components/ui';
+import { Modal, StatusIcon, useToast } from '../components/ui';
 
 const statusOptions = [
   { value: '', label: 'All statuses' },
@@ -164,10 +165,7 @@ export function OrdersManage() {
       </div>
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading orders">
-          <Skeleton height="3.2rem" />
-          <Skeleton height="12rem" />
-        </div>
+        <TableSkeleton label="orders" />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

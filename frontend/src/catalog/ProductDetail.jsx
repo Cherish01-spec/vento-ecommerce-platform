@@ -10,7 +10,8 @@ import { useCart } from '../CartContext';
 import { useDeliveryLocation } from '../LocationContext';
 import { apiRequest } from '../auth/api';
 import { formatMoney } from '../commerce/format';
-import { Skeleton, useToast } from '../components/ui';
+import { ProductSkeleton } from '../components/Loading';
+import { Spinner, useToast } from '../components/ui';
 import { preferred, useCatalogData } from './data';
 import { Failure, Price } from './Products';
 import { Gallery } from './Gallery';
@@ -99,10 +100,12 @@ function Options({ product, variant, select, coloursOnly = false }) {
 }
 
 function PurchaseControls({ product, variant }) {
-  const { items, addItem, mutating } = useCart();
+  const { items, addItem, mutating, loading } = useCart();
   const notify = useToast();
   const [qty, setQty] = useState(1);
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState('');
+  const submitting = useRef(false);
+  const busy = !!action || loading;
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
 
@@ -115,8 +118,9 @@ function PurchaseControls({ product, variant }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   async function handleAdd(checkout = false) {
-    if (busy || mutating || outOfStock || maxed) return;
-    setBusy(true);
+    if (submitting.current || busy || mutating || outOfStock || maxed) return;
+    submitting.current = true;
+    setAction(checkout ? 'buy' : 'add');
     setError('');
     try {
       await addItem(product, variant, effectiveQty);
@@ -130,7 +134,8 @@ function PurchaseControls({ product, variant }) {
     } catch (failure) {
       setError(failure.message || 'Could not add item to cart.');
     } finally {
-      setBusy(false);
+      submitting.current = false;
+      setAction('');
     }
   }
 
@@ -171,17 +176,17 @@ function PurchaseControls({ product, variant }) {
           )}
         </span>
         <button type="button" className="action fill-cyan primary-buy-now"
-          disabled={outOfStock || busy || mutating} aria-busy={busy}
+          disabled={outOfStock || busy || mutating} aria-busy={action === 'buy'}
           title="Add this selection and check out immediately"
           onClick={handleBuyNow}>
-          <Zap size={18} />
-          {outOfStock ? 'Out of stock' : busy ? 'Processing…' : 'Buy now'}
+          {action === 'buy' ? <Spinner /> : <Zap size={18} />}
+          {outOfStock ? 'Out of stock' : action === 'buy' ? 'Buying…' : 'Buy now'}
         </button>
         <button type="button" className="btn-secondary secondary-add-cart"
-          disabled={outOfStock || maxed || busy || mutating} aria-busy={busy}
+          disabled={outOfStock || maxed || busy || mutating} aria-busy={action === 'add'}
           onClick={() => handleAdd(false)}>
-          <ShoppingBag size={17} />
-          {outOfStock ? 'Out of stock' : maxed ? 'Max in cart' : busy ? 'Adding…' : 'Add to Cart'}
+          {action === 'add' ? <Spinner /> : <ShoppingBag size={17} />}
+          {outOfStock ? 'Out of stock' : maxed ? 'Max in cart' : action === 'add' ? 'Adding…' : 'Add to Cart'}
         </button>
       </div>
       {inCart > 0 && (
@@ -208,17 +213,17 @@ function PurchaseControls({ product, variant }) {
           </Link>
         ) : (
           <button type="button" className="btn-secondary pd-sticky-cart"
-            disabled={busy || mutating} aria-busy={busy}
+            disabled={busy || mutating} aria-busy={action === 'add'}
             onClick={() => handleAdd(false)}>
-            <ShoppingBag size={17} />
-            {busy ? 'Adding…' : inCart > 0 ? `Add (${inCart} in cart)` : 'Add to Cart'}
+            {action === 'add' ? <Spinner /> : <ShoppingBag size={17} />}
+            {action === 'add' ? 'Adding…' : inCart > 0 ? `Add (${inCart} in cart)` : 'Add to Cart'}
           </button>
         )}
         <button type="button" className="action fill-cyan pd-sticky-buy"
-          disabled={outOfStock || busy || mutating} aria-busy={busy}
+          disabled={outOfStock || busy || mutating} aria-busy={action === 'buy'}
           onClick={handleBuyNow}>
-          <Zap size={17} />
-          {outOfStock ? 'Out of Stock' : busy ? 'Processing…' : 'Buy Now'}
+          {action === 'buy' ? <Spinner /> : <Zap size={17} />}
+          {outOfStock ? 'Out of Stock' : action === 'buy' ? 'Buying…' : 'Buy Now'}
         </button>
       </div>
     </div>
@@ -745,9 +750,7 @@ export function ProductDetail() {
               ratingSummary={data.ratingSummary}
             />
           ) : (
-            <div className="product-layout" role="status" aria-label="Loading product">
-              <Skeleton height="24rem" /><Skeleton height="12rem" />
-            </div>
+            <ProductSkeleton />
           )}
     </main>
   );

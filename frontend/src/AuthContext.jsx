@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { clearSessionToken, getSessionToken, request, setSessionToken } from './auth/api';
+import { Fragment, createContext, useRef, useContext, useEffect, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { apiRequest, clearSessionToken, getSessionToken, request, setSessionToken } from './auth/api';
 import { canAccess, roles } from './auth/roles';
-import { Skeleton } from './components/ui';
+import { RouteSkeleton } from './components/Loading';
+import { Skeleton, useToast } from './components/ui';
 
 export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -22,6 +23,11 @@ function rememberSession(check) {
 }
 
 export function AuthProvider({ children }) {
+  const notify = useToast();
+  const navigate = useNavigate();
+  const signingOutRef = useRef(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [epoch, setEpoch] = useState(0);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(shouldCheckSession);
 
@@ -53,18 +59,25 @@ export function AuthProvider({ children }) {
   // Recheck role changes, expired cookies and sign-outs from another tab.
   useEffect(() => {
     if (!user) return;
+    let refreshing = false;
     let active = true;
     async function refresh() {
+      if (refreshing || signingOutRef.current) return;
+      refreshing = true;
       try {
         const data = await request('auth/me');
-        if (active) setUser(canAccess(data.user?.role, 'CUSTOMER') ? data.user : null);
+        if (active && !signingOutRef.current) {
+          const next = data.user;
+          if (!canAccess(next?.role, 'CUSTOMER')) setUser(null);
+          else if (Object.keys(next).some(key => user[key] !== next[key])) setUser(next);
+        }
       } catch (error) {
         if (active && error.status === 401) {
           clearSessionToken();
           rememberSession(false);
           setUser(null);
         }
-      }
+      } finally { refreshing = false; }
     }
     window.addEventListener('focus', refresh);
     return () => {
@@ -81,20 +94,38 @@ export function AuthProvider({ children }) {
     setUser(verified);
   }
 
-  async function logout() {
-    try {
-      await request('auth/logout', {});
-    } catch (error) {
-      if (error.status !== 401) throw error;
-    }
+  function logout() {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    // Capture the bearer token synchronously before dropping all private client state.
+    const work = apiRequest('auth/logout', { method: 'POST', keepalive: true });
     clearSessionToken();
     rememberSession(false);
+    try {
+      localStorage.removeItem('vento_guest_cart_v1');
+      localStorage.removeItem('vento_delivery_location');
+    } catch { /* Storage may be disabled. */ }
+    try {
+      sessionStorage.removeItem('vento_delivery_pin');
+      for (const key of Object.keys(sessionStorage)) {
+        if (/^vento_(order|stripe_pending)_/.test(key)) sessionStorage.removeItem(key);
+      }
+    } catch { /* Storage may be disabled. */ }
+    setSigningOut(true);
+    navigate('/', { replace: true });
     setUser(null);
+    setEpoch(n => n + 1);
+    work.catch(error => {
+      if (error.status !== 401) notify('Signed out locally. Could not confirm server sign-out.', 'warning');
+    }).finally(() => {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    });
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, verify, logout }}>
-      {children}
+    <AuthContext.Provider value={{ user, loading, verify, logout, signingOut }}>
+      <Fragment key={epoch}>{children}</Fragment>
     </AuthContext.Provider>
   );
 }
@@ -106,9 +137,10 @@ export function SessionLoading() {
 }
 
 export function RequireRole({ role }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signingOut } = useAuth();
   const location = useLocation();
-  if (loading) return <SessionLoading />;
+  if (loading) return <RouteSkeleton />;
+  if (signingOut) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (!canAccess(user.role, role)) return <Navigate to={roles[user.role].home} replace />;
   return <Outlet />;

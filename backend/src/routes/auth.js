@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { database } from '../middleware/database.js';
 import { auth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -40,7 +41,9 @@ authRouter.use((req, res, next) => {
   next();
 });
 
-const customer = [auth, requireRole('CUSTOMER')];
+authRouter.post('/logout', validate({}), logout);
+
+const customer = [database, auth, requireRole('CUSTOMER')];
 const byIp = throttle(60);
 const byEmail = throttle(20, req => `${ipKeyGenerator(req.ip)}:${req.body.email}`);
 
@@ -48,9 +51,8 @@ authRouter.post('/register', byIp, validate({
   name: z.string().trim().min(1).max(100),
   email: email.refine(value => !value.endsWith('@vento.demo')),
   password,
-}), byEmail, register);
-authRouter.post('/login', byIp, validate({ email, password }), byEmail, login);
-authRouter.post('/verify-otp', byIp, validate({ pendingToken, otp }), verify);
-authRouter.post('/resend-otp', byIp, validate({ pendingToken }), resend);
-authRouter.post('/logout', ...customer, validate({}), logout);
+}), byEmail, database, register);
+authRouter.post('/login', byIp, validate({ email, password }), byEmail, database, login);
+authRouter.post('/verify-otp', byIp, validate({ pendingToken, otp }), database, verify);
+authRouter.post('/resend-otp', byIp, validate({ pendingToken }), database, resend);
 authRouter.get('/me', ...customer, validate({}), me);

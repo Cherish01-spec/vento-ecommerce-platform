@@ -771,11 +771,6 @@
   .attr-row button:hover { background: var(--bg-elevated); color: var(--text-primary); }
 }
 /* Analytics */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
 .kpi-card {
   --panel: radial-gradient(ellipse 52% 115% at 106% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent), var(--face);
   display: grid;
@@ -852,7 +847,6 @@
   .analytics-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
-  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .order-history-card { padding: 16px; }
   .dash-sidebar { padding: 16px; }
 }

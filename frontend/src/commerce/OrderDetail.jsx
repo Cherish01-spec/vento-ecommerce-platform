@@ -1,3 +1,5 @@
+import { withProgress } from '../activity';
+import { TrackingSkeleton } from '../components/Loading';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -15,14 +17,14 @@ import { ReviewModal } from './ReviewModal';
 import { formatAttributes, formatMoney } from './format';
 import {
   downloadOrderInvoice, orderStatusLabels, paymentMethodLabels,
-  paymentStatusLabels, useResolvedOrderItems,
+  paymentStatusLabels,
 } from './ordersApi';
 import {
   buildTrackingInfo, formatTimestamp, readCachedOrder,
   saveCachedOrder, subscribeTrackingUpdates,
 } from './tracking';
 
-const OrderRouteMap = lazy(() => import('../components/map/OrderRouteMap').then(module => ({ default: module.OrderRouteMap })));
+const OrderRouteMap = lazy(() => withProgress(import('../components/map/OrderRouteMap')).then(module => ({ default: module.OrderRouteMap })));
 
 export function OrderDetail({ health }) {
   const { orderNumber } = useParams();
@@ -98,7 +100,8 @@ export function OrderDetail({ health }) {
     const cached = state?.order?.currency === 'inr' ? state.order : readCachedOrder(orderNumber);
     setOrder(cached);
     setLookupError('');
-    if (!cached || cached.orderStatus === 'PENDING_PAYMENT' || !cached.items?.length) {
+    if (!cached || cached.orderStatus === 'PENDING_PAYMENT' || !cached.items?.length
+      || cached.items.some(item => !item.image || !item.slug)) {
       fetchOrder({ silent: Boolean(cached) });
     } else {
       setLoading(false);
@@ -154,7 +157,7 @@ export function OrderDetail({ health }) {
     };
   }, [order?.orderStatus, order?.paymentMethod, fetchOrder]);
 
-  const resolvedItems = useResolvedOrderItems(order?.items);
+  const resolvedItems = order?.items ?? [];
   const tracking = useMemo(
     () => (order ? buildTrackingInfo(order) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,13 +219,7 @@ export function OrderDetail({ health }) {
   if (loading && !order) {
     return (
       <main className="wrap commerce-page">
-        <div className="tracking-shell" role="status" aria-label="Loading order tracking">
-          <Skeleton width="180px" height="1.2rem" />
-          <Skeleton width="52%" height="2.4rem" />
-          <Skeleton height="7.5rem" />
-          <Skeleton height="6.5rem" />
-          <Skeleton height="16rem" />
-        </div>
+        <TrackingSkeleton />
       </main>
     );
   }

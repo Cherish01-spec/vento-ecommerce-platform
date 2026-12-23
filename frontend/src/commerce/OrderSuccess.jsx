@@ -12,7 +12,7 @@ import { CopyButton, Skeleton, StatusIcon, useToast } from '../components/ui';
 import { useCart } from '../CartContext';
 import { DemoPaymentModal } from './DemoPaymentModal';
 import { formatAttributes, formatMoney } from './format';
-import { downloadOrderInvoice, orderStatusLabels, useResolvedOrderItems } from './ordersApi';
+import { downloadOrderInvoice, orderStatusLabels } from './ordersApi';
 import { buildTrackingInfo, readCachedOrder, saveCachedOrder } from './tracking';
 
 const statusHeadings = {
@@ -227,7 +227,8 @@ export function OrderSuccess({ health }) {
     const cached = state?.order?.currency === 'inr' ? state.order : readCachedOrder(orderNumber);
     setOrder(cached);
     setLookupError('');
-    if (!cached || cached.orderStatus === 'PENDING_PAYMENT' || !cached.items?.length) {
+    if (!cached || cached.orderStatus === 'PENDING_PAYMENT' || !cached.items?.length
+      || cached.items.some(item => !item.image || !item.slug)) {
       fetchOrder({ silent: Boolean(cached) });
     } else {
       setLoading(false);
@@ -262,7 +263,7 @@ export function OrderSuccess({ health }) {
     };
   }, [order?.orderStatus, order?.paymentMethod, fetchOrder]);
 
-  const resolvedItems = useResolvedOrderItems(order?.items);
+  const resolvedItems = order?.items ?? [];
   const tracking = useMemo(() => (order ? buildTrackingInfo(order) : null), [order]);
 
   async function handleDemoSuccess(result) {

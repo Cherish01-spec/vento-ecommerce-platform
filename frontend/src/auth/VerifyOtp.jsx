@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock3 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
-import { CopyButton, useToast } from '../components/ui';
+import { warmDestination } from '../preload';
+import { Spinner, CopyButton, useToast } from '../components/ui';
 import { AuthCard, useFlow } from './SignInFlow';
 import { request } from './api';
 
@@ -21,7 +22,7 @@ export function VerifyOtp() {
 }
 
 function CodeForm() {
-  const { health, challenge, setChallenge } = useFlow();
+  const { health, challenge, setChallenge, returnTo } = useFlow();
   const { verify } = useAuth();
   const { pendingToken, email, expiresAt, resendAt, demoOtp } = challenge;
   const [now, setNow] = useState(Date.now);
@@ -29,6 +30,7 @@ function CodeForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [failures, setFailures] = useState(0);
+  const pending = useRef(false);
   const input = useRef(null);
   const notify = useToast();
   const remaining = timeLeft(Date.parse(expiresAt), now);
@@ -43,7 +45,9 @@ function CodeForm() {
 
   async function submit(event) {
     event.preventDefault();
-    if (expired || busy || code.length !== 6) return;
+    if (expired || pending.current || code.length !== 6) return;
+    pending.current = true;
+    warmDestination(challenge.roleHint, returnTo);
     setBusy('verify');
     setError('');
     try {
@@ -57,17 +61,19 @@ function CodeForm() {
       setError(failure.message);
       input.current?.focus();
     } finally {
+      pending.current = false;
       setBusy('');
     }
   }
 
   async function resend() {
-    if (expired || busy || cooldown) return;
+    if (expired || pending.current || cooldown) return;
+    pending.current = true;
     setBusy('resend');
     setError('');
     try {
       const data = await request('auth/resend-otp', { pendingToken });
-      setChallenge({ ...data, email, resendAt: Date.now() + 60_000 });
+      setChallenge({ ...data, roleHint: challenge.roleHint, email, resendAt: Date.now() + 60_000 });
       setCode('');
       setNow(Date.now());
       notify('Your new code is ready.');
@@ -79,6 +85,7 @@ function CodeForm() {
       if (['INVALID_OTP', 'OTP_UNAVAILABLE'].includes(failure.code)) setFailures(5);
       setError(failure.message);
     } finally {
+      pending.current = false;
       setBusy('');
     }
   }
@@ -104,13 +111,13 @@ function CodeForm() {
             </label>
             <div className="otp-timing">
               <span><Clock3 size={16} /> Expires in {clock(remaining)}</span>
-              <button type="button" onClick={resend} disabled={Boolean(busy || cooldown)}>
-                {busy === 'resend' ? 'Sending…' : 'Resend OTP'}{cooldown > 0 && ' (' + clock(cooldown) + ')'}
+              <button type="button" onClick={resend} aria-busy={busy === 'resend'} disabled={Boolean(busy || cooldown)}>
+                {busy === 'resend' ? <><Spinner /> Sending…</> : 'Resend OTP'}{cooldown > 0 && ' (' + clock(cooldown) + ')'}
               </button>
             </div>
             {error && <p role="alert">{error}</p>}
             <button className="action" aria-busy={busy === 'verify'} disabled={Boolean(busy) || code.length !== 6}>
-              {busy === 'verify' ? 'Verifying…' : 'Verify OTP'} <ArrowRight />
+              {busy === 'verify' ? <><Spinner /> Verifying OTP…</> : <>Verify OTP <ArrowRight /></>}
             </button>
           </form>
         </>

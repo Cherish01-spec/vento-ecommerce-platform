@@ -1,9 +1,10 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, RotateCw, Search } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { apiRequest } from '../auth/api';
 import { Pagination } from '../catalog/Products';
-import { StatusIcon, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, useToast } from '../components/ui';
 
 export function UsersAdmin() {
   const { user: currentUser } = useAuth();
@@ -99,10 +100,7 @@ export function UsersAdmin() {
       </div>
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading users">
-          <Skeleton height="3.2rem" />
-          <Skeleton height="12rem" />
-        </div>
+        <TableSkeleton label="users" />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

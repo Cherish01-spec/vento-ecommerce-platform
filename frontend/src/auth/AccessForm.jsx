@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Box, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { HeroWave } from '../components/Shell';
-import { useToast } from '../components/ui';
+import { otpPage, warmDestination } from '../preload';
+import { Spinner, useToast } from '../components/ui';
 import { AuthCard, RoleCards, useFlow } from './SignInFlow';
 import { request } from './api';
 import backpack from '../assets/backpack.webp';
@@ -12,9 +13,10 @@ import iconLight from '../assets/vento-icon-light.svg';
 
 export function AccessForm({ register = false }) {
   const { theme } = useTheme();
-  const { health, prefill, setChallenge } = useFlow();
+  const { health, prefill, returnTo, setChallenge } = useFlow();
   const navigate = useNavigate();
   const notify = useToast();
+  const pending = useRef(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -22,7 +24,7 @@ export function AccessForm({ register = false }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (pending.current) return;
     const { name, email, password } = Object.fromEntries(new FormData(event.currentTarget));
     if (register && !name.trim()) return setError('Enter your name.');
     if (register && email.toLowerCase().endsWith('@vento.demo')) {
@@ -31,6 +33,7 @@ export function AccessForm({ register = false }) {
     if (new TextEncoder().encode(password).length > 72) {
       return setError('Your password exceeds 72 bytes. Try a shorter password.');
     }
+    pending.current = true;
     setBusy(true);
     setError('');
     try {
@@ -39,13 +42,16 @@ export function AccessForm({ register = false }) {
         notify('Account created. Log in to continue.');
         navigate('/login', { replace: true });
       } else {
+        otpPage().catch(() => {});
+        if (prefill?.email === email || returnTo) warmDestination(prefill?.role, returnTo);
         const data = await request('auth/login', { email, password });
-        setChallenge({ ...data, email, resendAt: Date.now() + 60_000 });
+        setChallenge({ ...data, roleHint: prefill?.email === email ? prefill.role : null, email, resendAt: Date.now() + 60_000 });
         navigate('/verify-otp');
       }
     } catch (failure) {
       setError(failure.status === 409 ? 'That email is already registered. Log in instead.' : failure.message);
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -108,7 +114,8 @@ export function AccessForm({ register = false }) {
             </div>
             {error && <p role="alert">{error}</p>}
             <button className="action" disabled={busy} aria-busy={busy}>
-              {busy ? 'Please wait…' : register ? 'Create account' : 'Log in'} <ArrowRight />
+              {busy ? <><Spinner /> {register ? 'Creating account…' : 'Signing in…'}</> :
+                <>{register ? 'Create account' : 'Log in'} <ArrowRight /></>}
             </button>
           </form>
           <p className="switch-auth">

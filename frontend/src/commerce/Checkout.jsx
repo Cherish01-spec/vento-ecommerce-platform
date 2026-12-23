@@ -1,3 +1,4 @@
+import { CartSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -6,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../CartContext';
 import { apiRequest } from '../auth/api';
-import { StatusIcon, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, Skeleton, Spinner, useToast } from '../components/ui';
 import { DemoPaymentModal } from './DemoPaymentModal';
 import { formatAttributes, formatMoney } from './format';
 
@@ -91,6 +92,7 @@ export function Checkout({ health }) {
     }
   }, [availableMethods, paymentMethod]);
 
+  const placing = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [demoSession, setDemoSession] = useState(null);
@@ -240,7 +242,7 @@ export function Checkout({ health }) {
   }
 
   async function handlePlaceOrder() {
-    if (submitting || cartLoading || !items.length || hasCartIssues) return;
+    if (placing.current || cartLoading || !items.length || hasCartIssues) return;
     if (!selectedAddressId) {
       setCheckoutError('Select or add a shipping address before placing your order.');
       return;
@@ -254,6 +256,7 @@ export function Checkout({ health }) {
     const key = resolveIdempotencyKey(payload);
     const chosenAddress = addresses.find(a => a._id === selectedAddressId);
 
+    placing.current = true;
     setSubmitting(true);
     setCheckoutError('');
     try {
@@ -275,9 +278,13 @@ export function Checkout({ health }) {
         quantity: item.quantity,
       }));
 
+      const byVariant = new Map(snapshotItems.map(item => [item.variantId, item]));
       const enriched = {
         ...result,
-        items: result.items?.length ? result.items : snapshotItems,
+        items: result.items?.length ? result.items.map(item => {
+          const snapshot = byVariant.get(item.variantId);
+          return { ...item, image: item.image || snapshot?.image, slug: item.slug || snapshot?.slug };
+        }) : snapshotItems,
         createdAt: result.createdAt || new Date().toISOString(),
         updatedAt: result.updatedAt || new Date().toISOString(),
         ...(couponQuote?.couponCode && { couponCode: couponQuote.couponCode }),
@@ -322,6 +329,7 @@ export function Checkout({ health }) {
       }
       setCheckoutError(failure.message || 'Could not initiate checkout. Please try again.');
     } finally {
+      placing.current = false;
       setSubmitting(false);
     }
   }
@@ -373,13 +381,7 @@ export function Checkout({ health }) {
           <div className="eyebrow">Checkout</div>
           <h1>Checkout<span>.</span></h1>
         </div>
-        <div className="commerce-layout" role="status" aria-label="Loading checkout">
-          <div className="checkout-steps">
-            <Skeleton height="12rem" />
-            <Skeleton height="10rem" />
-          </div>
-          <Skeleton height="20rem" />
-        </div>
+        <CartSkeleton checkout />
       </main>
     );
   }
@@ -683,13 +685,13 @@ export function Checkout({ health }) {
             disabled={submitting || !selectedAddressId} aria-busy={submitting}
             onClick={handlePlaceOrder}>
             {submitting
-              ? 'Creating order…'
+              ? <><Spinner /> Placing order…</>
               : paymentMethod === 'STRIPE'
                 ? 'Continue to Stripe'
                 : paymentMethod === 'DEMO_SIM'
                   ? 'Place order & Simulate'
                   : 'Place COD order'}
-            <ArrowRight size={18} />
+            {!submitting && <ArrowRight size={18} />}
           </button>
 
           <p className="summary-note">

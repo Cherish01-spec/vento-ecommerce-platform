@@ -1,3 +1,4 @@
+import { warmProduct } from '../preload';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ImageOff, RotateCw, Star } from 'vento-frontend/icons';
@@ -45,15 +46,18 @@ export function Price({ variant, compact = false }) {
   );
 }
 
-export function ProductGrid({ products, count = 4 }) {
+export function ProductGrid({ products, count = 4, wishlist = false }) {
   const location = useLocation();
   const back = location.pathname === '/catalog' ? location.pathname + location.search : '/catalog';
   if (!products) return (
-    <div className="product-grid" role="status" aria-label="Loading products">
+    <div className={wishlist ? 'product-grid wishlist-grid' : 'product-grid'} role="status"
+      aria-label={wishlist ? 'Loading wishlist' : 'Loading products'}>
       {Array.from({ length: count }, (_, i) => (
         <div className="product-card" key={i}>
           <div className="product-photo"><Skeleton height="100%" /></div>
-          <Skeleton width="35%" /><Skeleton width="80%" height="1.4rem" /><Skeleton width="60%" height="1.6rem" />
+          <div className="product-byline"><Skeleton width="30%" /><Skeleton width="24%" height="1.2rem" /></div>
+          <Skeleton width="88%" height="1.45rem" />
+          <div className="price"><Skeleton width="62%" height="1.4rem" /></div>
         </div>
       ))}
     </div>
@@ -64,6 +68,9 @@ export function ProductGrid({ products, count = 4 }) {
         const variant = preferred(product.variants);
         return (
           <Link className="product-card" key={product._id} state={{ back }}
+            onMouseEnter={() => warmProduct(product.slug)}
+            onFocus={() => warmProduct(product.slug)}
+            onTouchStart={() => warmProduct(product.slug)}
             to={'/products/' + product.slug + '?sku=' + encodeURIComponent(variant.sku)}>
             <div className="product-photo">
               <ProductImage card src={variant.images[0]} alt={product.title} />

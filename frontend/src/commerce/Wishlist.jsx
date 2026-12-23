@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, RotateCw, Star, Trash2 } from 'lucide-react';
 import { apiRequest } from '../auth/api';
-import { Price, ProductImage } from '../catalog/Products';
+import { warmProduct } from '../preload';
+import { Price, ProductGrid, ProductImage } from '../catalog/Products';
 import { preferred } from '../catalog/data';
-import { StatusIcon, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, useToast } from '../components/ui';
 
 export function Wishlist() {
   const notify = useToast();
@@ -55,14 +56,7 @@ export function Wishlist() {
       </div>
 
       {loading ? (
-        <div className="product-grid" role="status" aria-label="Loading wishlist">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div className="product-card" key={i}>
-              <div className="product-photo"><Skeleton height="100%" /></div>
-              <Skeleton width="80%" /><Skeleton width="40%" />
-            </div>
-          ))}
-        </div>
+        <ProductGrid wishlist />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />
@@ -85,6 +79,9 @@ export function Wishlist() {
             return (
               <article key={product._id} className="wishlist-card">
                 <Link className="product-card"
+                  onMouseEnter={() => warmProduct(product.slug)}
+                  onTouchStart={() => warmProduct(product.slug)}
+                  onFocus={() => warmProduct(product.slug)}
                   to={'/products/' + encodeURIComponent(product.slug) + '?sku=' + encodeURIComponent(variant.sku)}>
                   <div className="product-photo">
                     <ProductImage src={variant.images[0]} alt={product.title} />

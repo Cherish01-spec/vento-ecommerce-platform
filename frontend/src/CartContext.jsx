@@ -98,8 +98,10 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (authLoading) return;
     let active = true;
+    const controller = new AbortController();
 
     async function syncCart() {
+      setSyncing(false);
       if (!user) {
         const guest = readGuestCart();
         if (active) {
@@ -121,11 +123,12 @@ export function CartProvider({ children }) {
           while (guest.items.length > 0) {
             try {
               mergedData = await apiRequest('cart/merge', {
-                method: 'POST',
+                method: 'POST', signal: controller.signal,
                 body: { items: toPayloadItems(guest.items), mergeKey: guest.mergeKey },
               });
               break;
             } catch (failure) {
+              if (!active) return;
               const badId = failure.details?.variantId;
               if (failure.code === 'ITEM_UNAVAILABLE' && badId) {
                 skippedUnavailable = true;
@@ -138,6 +141,7 @@ export function CartProvider({ children }) {
               }
             }
           }
+          if (!active) return;
           clearGuestCart();
           if (mergedData) {
             if (active) {
@@ -150,7 +154,7 @@ export function CartProvider({ children }) {
               notify('Your guest cart was merged.');
             }
           } else {
-            const data = await apiRequest('cart');
+            const data = await apiRequest('cart', { signal: controller.signal });
             if (active) {
               setItems(data.items ?? []);
               setSubtotalCents(data.subtotalCents ?? 0);
@@ -160,7 +164,7 @@ export function CartProvider({ children }) {
             }
           }
         } else {
-          const data = await apiRequest('cart');
+          const data = await apiRequest('cart', { signal: controller.signal });
           if (active) {
             setItems(data.items ?? []);
             setSubtotalCents(data.subtotalCents ?? 0);
@@ -178,7 +182,7 @@ export function CartProvider({ children }) {
     }
 
     syncCart();
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [authLoading, user, userKey, retryNonce, notify]);
 
   const retry = useCallback(() => {

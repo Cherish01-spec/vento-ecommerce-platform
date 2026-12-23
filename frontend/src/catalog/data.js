@@ -1,26 +1,36 @@
 import { useEffect, useState } from 'react';
-import { request } from '../auth/api';
+import { publicCatalog, request } from '../auth/api';
+import { cachedCatalog, loadCatalog } from './cache';
 
 export function useCatalogData(path) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState({});
   const current = result.path === path && result.attempt === attempt;
 
+  const cached = current ? null : cachedCatalog(path)?.data;
+
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-    request(path, undefined, signal).then(
+    const work = publicCatalog(path)
+      ? loadCatalog(path, { force: attempt > 0 })
+      : request(path, undefined, signal);
+    work.then(
       data => { if (!controller.signal.aborted) setResult({ path, attempt, data }); },
-      error => { if (!controller.signal.aborted) setResult({ path, attempt, error }); },
+      error => {
+        if (controller.signal.aborted) return;
+        const data = cachedCatalog(path)?.data;
+        setResult({ path, attempt, data, error: data ? null : error });
+      },
     );
     return () => controller.abort();
   }, [path, attempt]);
 
   return {
-    data: current ? result.data : null,
+    data: current ? result.data : cached,
     error: current ? result.error : null,
-    loading: !current,
+    loading: !current && !cached,
     retry: () => setAttempt(n => n + 1),
   };
 }

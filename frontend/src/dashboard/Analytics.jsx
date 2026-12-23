@@ -1,9 +1,9 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, BarChart3, Boxes, IndianRupee, PackageCheck, Receipt, RotateCw, ShoppingBag } from 'lucide-react';
 import { apiRequest } from '../auth/api';
 import { formatMoney } from '../commerce/format';
 import { orderStatusLabels } from '../commerce/ordersApi';
-import { Skeleton } from '../components/ui';
 
 function RevenueTrendChart({ trend }) {
   if (!trend.length) {
@@ -102,12 +102,7 @@ export function Analytics() {
       </div>
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading analytics">
-          <div className="kpi-grid">
-            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height="5.5rem" />)}
-          </div>
-          <Skeleton height="16rem" />
-        </div>
+        <TableSkeleton label="analytics" analytics />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

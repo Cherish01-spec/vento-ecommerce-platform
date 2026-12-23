@@ -7,33 +7,34 @@ import { categoryTree, findProduct, listProducts, pageSize } from '../services/c
 import { estimateDelivery, resolveLocationQuery } from '../services/deliveryService.js';
 import { inRupees } from '../services/rupees.js';
 
+const publicProducts = 'public, s-maxage=60, stale-while-revalidate=300';
+
 export async function categories(req, res) {
-  res.json({ ok: true, data: { categories: await categoryTree() } });
+  const categories = await categoryTree();
+  res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    .json({ ok: true, data: { categories } });
 }
 
 export async function products(req, res) {
-  res.json({ ok: true, data: await listProducts(res.locals.query) });
+  const data = await listProducts(res.locals.query);
+  res.set('Cache-Control', publicProducts).json({ ok: true, data });
 }
 
-async function requireProduct(match) {
-  const item = await findProduct(match);
+async function requireProduct(match, options) {
+  const item = await findProduct(match, options);
   if (!item) throw new ApiError(404, 'PRODUCT_NOT_FOUND', 'Product not found.');
   return item;
 }
 
 export async function productDetail(req, res) {
-  const product = await requireProduct({ slug: res.locals.params.slug });
   const now = new Date();
-  const [rawCoupons, counts] = await Promise.all([
+  const [{ counts, ...product }, rawCoupons] = await Promise.all([
+    requireProduct({ slug: res.locals.params.slug }, { ratings: true }),
     Coupon.find({
       isActive: true,
       $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
     }).select('code type percent valueCents minSubtotalCents maxDiscountCents maxUses usedCount perUserLimit currency')
       .sort({ createdAt: -1 }).lean(),
-    Review.aggregate([
-      { $match: { productId: product._id, isVerifiedPurchase: true } },
-      { $group: { _id: '$rating', count: { $sum: 1 } } },
-    ]),
   ]);
 
   const offers = rawCoupons
@@ -56,7 +57,7 @@ export async function productDetail(req, res) {
     if (breakdown[row._id] !== undefined) breakdown[row._id] = row.count;
   }
 
-  res.json({
+  res.set('Cache-Control', publicProducts).json({
     ok: true,
     data: {
       product,
@@ -111,23 +112,24 @@ function serializeReview(doc, userId) {
 }
 
 const publicReviewSelect =
-  'title body rating authorName authorLocation variantLabel helpfulCount notHelpfulCount votes createdAt isVerifiedPurchase';
+  'title body rating authorName authorLocation variantLabel helpfulCount notHelpfulCount createdAt isVerifiedPurchase';
 
 export async function productReviews(req, res) {
-  const product = await requireProduct({ _id: new Types.ObjectId(res.locals.params.id) });
+  const productId = new Types.ObjectId(res.locals.params.id);
   const { page, rating, sort } = res.locals.query;
   const userId = req.user?._id ?? null;
-  const baseFilter = { productId: product._id, isVerifiedPurchase: true };
+  const baseFilter = { productId, isVerifiedPurchase: true };
   const filter = { ...baseFilter, ...(rating && { rating }) };
 
-  const [reviews, total, counts] = await Promise.all([
+  const [product, reviews, counts] = await Promise.all([
+    Product.findOne({ _id: productId, isActive: true }).select('ratingAvg ratingCount').lean(),
     Review.find(filter)
       .select(publicReviewSelect)
+      .select(userId ? { votes: { $elemMatch: { userId } } } : {})
       .sort(sortOrders[sort] ?? sortOrders.helpful)
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
-    Review.countDocuments(filter),
     Review.aggregate([
       { $match: baseFilter },
       { $group: { _id: '$rating', count: { $sum: 1 } } },
@@ -139,6 +141,8 @@ export async function productReviews(req, res) {
     if (breakdown[row._id] !== undefined) breakdown[row._id] = row.count;
   }
 
+  if (!product) throw new ApiError(404, 'PRODUCT_NOT_FOUND', 'Product not found.');
+  const total = rating ? breakdown[rating] : counts.reduce((sum, row) => sum + row.count, 0);
   res.json({
     ok: true,
     data: {
@@ -173,6 +177,7 @@ export async function allReviews(req, res) {
     Review.find(filter)
       .populate('productId', 'title slug brand ratingAvg ratingCount')
       .select(publicReviewSelect + ' productId')
+      .select(userId ? { votes: { $elemMatch: { userId } } } : {})
       .sort(sortOrders[sort] ?? sortOrders.helpful)
       .skip((page - 1) * pageSize)
       .limit(pageSize)

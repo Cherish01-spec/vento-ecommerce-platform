@@ -1,8 +1,9 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Edit3, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { apiRequest } from '../auth/api';
 import { formatMoney, toPaise } from '../commerce/format';
-import { StatusIcon, Modal, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, Modal, useToast } from '../components/ui';
 
 function CouponModal({ initial, onClose, onSaved }) {
   const notify = useToast();
@@ -246,10 +247,7 @@ export function CouponsAdmin() {
       </div>
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading coupons">
-          <Skeleton height="3.2rem" />
-          <Skeleton height="12rem" />
-        </div>
+        <TableSkeleton label="coupons" />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

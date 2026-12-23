@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'vento-frontend/icons';
 import { collections } from '../collections';
 import { formatCompactMoney } from '../commerce/format';
+import { Skeleton } from '../components/ui';
 import { Failure, ProductGrid } from './Products';
 import { preferred, useCatalogData } from './data';
 
@@ -147,6 +148,7 @@ function Spotlight({ catalogProducts = [] }) {
         <div className="hero-stage">
           <div className="hero-stage-aura" aria-hidden="true" />
           <div className="hero-stage-stack">
+            {!ready && <Skeleton width="72%" height="72%" />}
             {collections.map(slide => {
               const active = slide.slug === current.slug;
               const useFallback = Boolean(fallbackMap[slide.slug]);
@@ -157,7 +159,7 @@ function Spotlight({ catalogProducts = [] }) {
                 <picture
                   key={slide.slug}
                   aria-hidden={!active}
-                  className={'hero-slide-layer' + (active ? ' is-active' : '') + (loaded ? ' is-loaded' : '')}>
+                  className={'hero-slide-layer' + (active ? ' is-active' : '')}>
                   {!useFallback && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
                   <img
                     src={src}

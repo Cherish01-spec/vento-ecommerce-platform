@@ -1,3 +1,4 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Edit3, RotateCw, Search } from 'lucide-react';
 import { apiRequest } from '../auth/api';
@@ -249,10 +250,7 @@ export function InventoryStaff() {
       </div>
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading inventory">
-          <Skeleton height="3.2rem" />
-          <Skeleton height="12rem" />
-        </div>
+        <TableSkeleton label="inventory" />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

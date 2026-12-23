@@ -455,7 +455,62 @@ dialog[open]::backdrop { animation: dim var(--dialog-motion); }
 .toast:has(.status-warning) { --tone: var(--warning); }
 .toast strong { color: var(--tone); }
 .toast button { width: 36px; height: 36px; flex: none; }
-.skeleton { display: inline-block; border-radius: 12px; background: var(--socket); box-shadow: var(--inset); }
+.top-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.top-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--vento-chroma-grad);
+  animation: progress-slide 1.35s ease-in-out infinite;
+}
+@keyframes progress-slide {
+  from { transform: translate3d(-70%,0,0) scaleX(.35); }
+  50% { transform: translate3d(0,0,0) scaleX(.72); }
+  to { transform: translate3d(70%,0,0) scaleX(.35); }
+}
+.action-spinner { flex: none; animation: turn .72s linear infinite; }
+.skeleton {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  overflow: hidden;
+  border-radius: var(--compact-radius);
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--bg-surface));
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 24%, var(--shine, #ffffff85) 50%, transparent 76%);
+  animation: shimmer 1.65s ease-in-out infinite;
+}
+[data-theme=dark] .skeleton { --shine: #ffffff17; }
+@keyframes shimmer {
+  from { transform: translate3d(-100%,0,0); }
+  to { transform: translate3d(100%,0,0); }
+}
+.load-stack { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.load-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.load-row > .load-stack { flex: 1; gap: 8px; }
+.load-panel { background: var(--bg-surface); border-radius: var(--radius); padding: var(--gap); }
+.load-page { min-height: 68vh; margin-block: var(--section); }
+.load-stepper { background: linear-gradient(var(--border-subtle),var(--border-subtle)) center/100% 3px no-repeat; }
+.load-stepper .skeleton { border-radius: 50%; }
+.load-table { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; align-items: center; gap: var(--gap); min-height: 48px; }
+.load-auth { max-width: 440px; margin: var(--section) auto; }
+.load-thumbs .skeleton { flex: none; aspect-ratio: 1; }
+.load-mobile-bar { display: none; }
+@media (max-width: 767px) {
+  .load-mobile-bar { display: flex; }
+}
 @media (max-width: 700px) {
   input:not([type=radio],[type=checkbox]), textarea, select { font-size: 1rem; }
   .round { width: 42px; height: 42px; }
@@ -540,14 +595,13 @@ html[data-intro=drawing] #root .hero-product { animation-duration: 1ms; }
 }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes grow { from { scale: 0 1; } }
-.skeleton { animation: appear var(--page-motion); }
 .bar-fill { transform-origin: left; animation: grow .5s ease-out; }
 .trend-plot { animation: appear .35s ease-out; }
 .theme svg, .cart-badge, .wishlist-btn.saved svg, .toast .status-icon,
 .options button[aria-pressed=true] svg, .order-status-head .status-icon,
 .payment-option.selected .payment-check, .star-buttons .active svg { animation: tap .32s ease-out; }
-button[aria-busy=true] svg { display: none; }
-button[aria-busy=true]::after {
+button[aria-busy=true] svg:not(.action-spinner) { display: none; }
+button[aria-busy=true]:not(:has(.action-spinner))::after {
   content: "";
   width: 17px;
   aspect-ratio: 1;

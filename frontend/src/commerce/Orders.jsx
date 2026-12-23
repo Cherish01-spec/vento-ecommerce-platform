@@ -1,3 +1,4 @@
+import { OrdersSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -6,12 +7,12 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../auth/api';
 import { Pagination, ProductImage } from '../catalog/Products';
-import { Modal, Skeleton, StatusIcon, useToast } from '../components/ui';
+import { Modal, StatusIcon, useToast } from '../components/ui';
 import { ReviewModal } from './ReviewModal';
 import { formatMoney } from './format';
 import {
   downloadOrderInvoice, orderStatusLabels, paymentMethodLabels,
-  paymentStatusLabels, useResolvedOrderItems,
+  paymentStatusLabels,
 } from './ordersApi';
 import { buildTrackingInfo, subscribeTrackingUpdates } from './tracking';
 
@@ -34,7 +35,7 @@ function OrderHistoryCard({
   onWriteReview,
 }) {
   const navigate = useNavigate();
-  const resolvedItems = useResolvedOrderItems(order.items);
+  const resolvedItems = order.items ?? [];
   const tracking = buildTrackingInfo(order);
   const canCancel = order.orderStatus === 'PENDING_PAYMENT' || order.orderStatus === 'CONFIRMED';
   const isDelivered = order.orderStatus === 'DELIVERED';
@@ -246,10 +247,7 @@ export function Orders() {
       </div>
 
       {loading ? (
-        <div className="orders-list" role="status" aria-label="Loading orders">
-          <Skeleton height="12rem" />
-          <Skeleton height="12rem" />
-        </div>
+        <OrdersSkeleton />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

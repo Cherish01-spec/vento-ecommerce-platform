@@ -1,3 +1,6 @@
+import { waitUntil } from '@vercel/functions';
+import { outsideRequest } from '../middleware/timing.js';
+import { Review } from '../models/Review.js';
 import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { ProductVariant } from '../models/ProductVariant.js';
@@ -40,8 +43,8 @@ function exact(value) {
 }
 
 // Filter inside the join so price, options and available stock always describe one SKU.
-function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
-  const match = { isActive: true };
+function joinVariants({ attrs, minPrice, maxPrice, inStock }, card = false) {
+  const match = {};
   if (minPrice !== undefined || maxPrice !== undefined) {
     match.priceCents = {};
     if (minPrice !== undefined) match.priceCents.$gte = minPrice;
@@ -52,6 +55,7 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
   }
 
   const pipeline = [
+    { $match: { isActive: true } },
     variantRupees,
     { $match: match },
     { $set: { availableQty: { $subtract: ['$stockQty', '$reservedQty'] } } },
@@ -61,7 +65,9 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
   }
   pipeline.push(
     { $sort: { priceCents: 1, sku: 1 } },
-    { $project: {
+    { $project: card ? {
+      sku: 1, priceCents: 1, compareAtCents: 1, availableQty: 1, images: { $slice: ['$images', 1] },
+    } : {
       sku: 1, attributes: 1, priceCents: 1, compareAtCents: 1, images: 1,
       modelKey: 1, finishHex: 1, zoomImages: 1, spinFrames: 1, availableQty: 1,
       stockStatus: { $switch: {
@@ -89,7 +95,7 @@ function joinVariants({ attrs, minPrice, maxPrice, inStock }) {
 }
 
 export async function listProducts(filters) {
-  await runLazyCleanup();
+  if (process.env.VERCEL) waitUntil(outsideRequest(runLazyCleanup));
   const { q, category, brand, page, sort } = filters;
   const match = { isActive: true };
   if (q) match.$text = { $search: q };
@@ -105,16 +111,26 @@ export async function listProducts(filters) {
     relevance: q ? { score: -1 } : { createdAt: -1 },
   };
   const sortBy = ordering[sort ?? (q ? 'relevance' : 'newest')];
+  const byDate = !q && sortBy.createdAt;
+  const order = { $sort: { ...sortBy, _id: 1 } };
   const [result] = await Product.aggregate([
     { $match: match },
+    ...(byDate ? [order] : []),
     ...(q ? [{ $set: { score: { $meta: 'textScore' } } }] : []),
-    ...joinVariants(filters),
+    { $project: { slug: 1, title: 1, brand: 1, ratingAvg: 1, ratingCount: 1, score: 1, createdAt: 1 } },
+    ...joinVariants(filters, true),
     { $facet: {
       products: [
-        { $sort: { ...sortBy, _id: 1 } },
+        ...(byDate ? [] : [order]),
         { $skip: (page - 1) * pageSize },
         { $limit: pageSize },
-        { $unset: 'score' },
+        // Keep the existing variants array contract, with just the first purchasable SKU.
+        { $set: { variants: { $slice: [{ $cond: [
+          '$inStock',
+          { $filter: { input: '$variants', cond: { $gt: ['$$this.availableQty', 0] } } },
+          '$variants',
+        ] }, 1] } } },
+        { $unset: ['score', 'createdAt'] },
       ],
       count: [{ $count: 'total' }],
     } },
@@ -123,11 +139,18 @@ export async function listProducts(filters) {
   return { products: result.products, page, pageSize, total, totalPages: Math.ceil(total / pageSize) };
 }
 
-export async function findProduct(match) {
-  await runLazyCleanup();
+export async function findProduct(match, { ratings = false } = {}) {
+  if (process.env.VERCEL) waitUntil(outsideRequest(runLazyCleanup));
   const [product] = await Product.aggregate([
     { $match: { ...match, isActive: true } },
     ...joinVariants({}),
+    ...(ratings ? [{ $lookup: {
+      from: Review.collection.name, localField: '_id', foreignField: 'productId', as: 'counts',
+      pipeline: [
+        { $match: { isVerifiedPurchase: true } },
+        { $group: { _id: '$rating', count: { $sum: 1 } } },
+      ],
+    } }] : []),
   ]);
   return product;
 }

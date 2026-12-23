@@ -1,9 +1,10 @@
+import { CartSkeleton } from '../components/Loading';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ArrowRight, Minus, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useCart } from '../CartContext';
 import { ProductImage } from '../catalog/Products';
-import { StatusIcon, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, useToast } from '../components/ui';
 import { formatAttributes, formatMoney } from './format';
 
 export function Cart({ drawer = false, close }) {
@@ -71,13 +72,7 @@ export function Cart({ drawer = false, close }) {
         <div className="commerce-heading">
           {title}
         </div>
-        <div className="commerce-layout" role="status" aria-label="Loading cart">
-          <div className="cart-list">
-            <Skeleton height="7.5rem" />
-            <Skeleton height="7.5rem" />
-          </div>
-          <Skeleton height="16rem" />
-        </div>
+        <CartSkeleton />
       </Container>
     );
   }

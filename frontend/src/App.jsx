@@ -1,3 +1,6 @@
+import { withProgress } from './activity';
+import { warmCatalog } from './catalog/cache';
+import { routeStyles, productPage, otpPage, dashboard, inventory, analytics } from './preload';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { RequireRole } from './AuthContext';
@@ -8,13 +11,14 @@ import { useCatalogData } from './catalog/data';
 import { Failure } from './catalog/Products';
 import { useAuth } from './AuthContext';
 import { Navbar, AccessHeader, Footer, StoreStatus } from './components/Shell';
-import { Modal, Skeleton } from './components/ui';
+import { RouteSkeleton, CartSkeleton } from './components/Loading';
+import { Modal, Skeleton, Spinner } from './components/ui';
 import { useHealth } from './useHealth';
 
 // Load the page styles in parallel with each named route export.
 function lazyPage(load, name) {
   return lazy(async () => {
-    const [page] = await Promise.all([load(), import('./styles/routes.css')]);
+    const [page] = await withProgress(Promise.all([load(), routeStyles()]));
     return { default: page[name] };
   });
 }
@@ -22,11 +26,11 @@ function lazyPage(load, name) {
 const SignInFlow = lazyPage(() => import('./auth/SignInFlow'), 'SignInFlow');
 const AccessForm = lazyPage(() => import('./auth/AccessForm'), 'AccessForm');
 const DemoCredentials = lazyPage(() => import('./auth/DemoCredentials'), 'DemoCredentials');
-const VerifyOtp = lazyPage(() => import('./auth/VerifyOtp'), 'VerifyOtp');
+const VerifyOtp = lazyPage(otpPage, 'VerifyOtp');
 const Account = lazyPage(() => import('./auth/Account'), 'Account');
 const Catalog = lazyPage(() => import('./catalog/Catalog'), 'Catalog');
 const CatalogSearch = lazyPage(() => import('./catalog/Catalog'), 'CatalogSearch');
-const ProductDetail = lazyPage(() => import('./catalog/ProductDetail'), 'ProductDetail');
+const ProductDetail = lazyPage(productPage, 'ProductDetail');
 const AllReviewsPage = lazyPage(() => import('./catalog/ReviewsPage'), 'AllReviewsPage');
 const ProductReviewsPage = lazyPage(() => import('./catalog/ReviewsPage'), 'ProductReviewsPage');
 const Cart = lazyPage(() => import('./commerce/Cart'), 'Cart');
@@ -35,13 +39,13 @@ const OrderDetail = lazyPage(() => import('./commerce/OrderDetail'), 'OrderDetai
 const OrderSuccess = lazyPage(() => import('./commerce/OrderSuccess'), 'OrderSuccess');
 const Orders = lazyPage(() => import('./commerce/Orders'), 'Orders');
 const Wishlist = lazyPage(() => import('./commerce/Wishlist'), 'Wishlist');
-const DashboardLayout = lazyPage(() => import('./dashboard/DashboardLayout'), 'DashboardLayout');
-const InventoryStaff = lazyPage(() => import('./dashboard/InventoryStaff'), 'InventoryStaff');
+const DashboardLayout = lazyPage(dashboard, 'DashboardLayout');
+const InventoryStaff = lazyPage(inventory, 'InventoryStaff');
 const OrdersManage = lazyPage(() => import('./dashboard/OrdersManage'), 'OrdersManage');
 const ProductsAdmin = lazyPage(() => import('./dashboard/ProductsAdmin'), 'ProductsAdmin');
 const CouponsAdmin = lazyPage(() => import('./dashboard/CouponsAdmin'), 'CouponsAdmin');
 const UsersAdmin = lazyPage(() => import('./dashboard/UsersAdmin'), 'UsersAdmin');
-const Analytics = lazyPage(() => import('./dashboard/Analytics'), 'Analytics');
+const Analytics = lazyPage(analytics, 'Analytics');
 
 const titles = {
   '/catalog': 'Product catalog', '/cart': 'Shopping cart', '/checkout': 'Checkout',
@@ -90,11 +94,14 @@ function CategoryLinks({ close, categories }) {
 
 export default function App() {
   const health = useHealth();
-  const { user, logout } = useAuth();
+  const { user, logout, signingOut } = useAuth();
   const { location, detecting, requestCurrentLocation } = useDeliveryLocation();
   const navigate = useNavigate();
   const { pathname, search: query } = useLocation();
   useEffect(() => {
+    // Start direct navigation requests while the lazy route chunk downloads.
+    if (pathname === '/catalog') warmCatalog('products?' + new URLSearchParams(query));
+    if (/^\/products\/[a-z0-9-]+$/.test(pathname)) warmCatalog(pathname.slice(1));
     document.title = 'Vento — ' + pageTitle(pathname, query);
   }, [pathname, query]);
   const access = /^\/(login|register)\/?$/i.test(pathname);
@@ -139,7 +146,7 @@ export default function App() {
   return (
     <>
       {access ? <AccessHeader health={health} /> : <Navbar categoriesData={categories} open={open} />}
-      <Suspense fallback={<main className="wrap" aria-busy="true"><Skeleton height="100svh" /></main>}>
+      <Suspense fallback={<RouteSkeleton />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/catalog" element={<Catalog categories={categories} />} />
@@ -181,9 +188,9 @@ export default function App() {
       </Suspense>
       {!access && <Footer health={health} open={open} />}
       {panel && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Modal title={panel} onClose={() => open(null)}><Skeleton height="6rem" /></Modal>}>
           <Modal key={panel} title={panel} onClose={() => open(null)}>
-            {panel === 'Shopping cart' && <Suspense fallback={<Skeleton height="15rem" />}><Cart drawer close={() => open(null)} /></Suspense>}
+            {panel === 'Shopping cart' && <Suspense fallback={<div className="cart-drawer"><CartSkeleton /></div>}><Cart drawer close={() => open(null)} /></Suspense>}
             {panel === 'Menu' && (
               <div className="mobile-menu-stack">
                 <button type="button" className="list-item mobile-menu-loc"
@@ -216,8 +223,8 @@ export default function App() {
                           Dashboard <ArrowRight />
                         </Link>
                       )}
-                      <button type="button" className="list-item" onClick={() => { open(null); logout(); }}>
-                        <LogOut size={17} /> Sign out
+                      <button type="button" className="list-item" disabled={signingOut} aria-busy={signingOut} onClick={() => { open(null); logout(); }}>
+                        {signingOut ? <><Spinner /> Signing out…</> : <><LogOut size={17} /> Sign out</>}
                       </button>
                     </>
                   ) : (

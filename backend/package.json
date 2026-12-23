@@ -9,9 +9,11 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "seed": "node src/seed/seedData.js"
+    "seed": "node src/seed/seedData.js",
+    "indexes": "node src/seed/createIndexes.js"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.7",
     "bcryptjs": "3.0.3",
     "compression": "^1.8.2",
     "cookie-parser": "1.4.7",

@@ -1,5 +1,4 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
-import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { OtpSession } from '../models/OtpSession.js';
@@ -34,6 +33,7 @@ async function currentUser(session) {
 async function emailCode(email, code) {
   const { SMTP_HOST: host, SMTP_PORT: port, SMTP_USER: user, SMTP_PASS: pass, SMTP_FROM: from } = env;
   if (!host || !from || Boolean(user) !== Boolean(pass)) throw new Error('SMTP unavailable');
+  const { default: nodemailer } = await import('nodemailer');
   const transport = nodemailer.createTransport({
     host, port, secure: port === 465, requireTLS: true,
     auth: user ? { user, pass } : undefined,
@@ -79,22 +79,22 @@ export async function issueOtp(user, previousToken) {
 }
 
 export async function resendOtp(pendingToken) {
-  const session = await OtpSession.findOne(eligible(pendingToken));
+  const session = await OtpSession.findOne(eligible(pendingToken)).select('userId authVersion sentAt').lean();
   if (!session) throw invalid();
-  const user = await currentUser(session);
   const wait = session.sentAt.getTime() + cooldown - Date.now();
   if (wait > 0) {
     throw new ApiError(429, 'OTP_COOLDOWN', 'Wait before requesting another code.', {
       retryAfter: Math.ceil(wait / 1000),
     });
   }
-  return issueOtp(user, pendingToken);
+  return issueOtp(await currentUser(session), pendingToken);
 }
 
 export async function verifyOtp(pendingToken, otp) {
   const digest = codeHash(pendingToken, otp);
   // The successful match consumes the challenge even under concurrent requests.
-  const session = await OtpSession.findOneAndDelete({ ...eligible(pendingToken), otpHash: digest }).lean();
+  const session = await OtpSession.findOneAndDelete({ ...eligible(pendingToken), otpHash: digest })
+    .select('userId authVersion').lean();
   if (!session) {
     await OtpSession.updateOne(
       { ...eligible(pendingToken), otpHash: { $ne: digest } },

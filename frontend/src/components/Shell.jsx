@@ -11,7 +11,7 @@ import { useTheme } from '../ThemeContext';
 import light from '../assets/vento-logo-light.svg';
 import dark from '../assets/vento-logo-dark.svg';
 import icon from '../assets/vento-icon.svg';
-import { Skeleton } from './ui';
+import { Skeleton, Spinner } from './ui';
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -97,7 +97,7 @@ function CategoriesDropdown({ categoriesData, close }) {
 
 export function Navbar({ open, categoriesData }) {
   const { theme } = useTheme();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, signingOut } = useAuth();
   const { totalCount } = useCart();
   const { location, detecting, requestCurrentLocation } = useDeliveryLocation();
   const { pathname, search } = useLocation();
@@ -208,7 +208,8 @@ export function Navbar({ open, categoriesData }) {
           <div className="nav-utilities">
             <ThemeToggle />
 
-            {loading ? <Skeleton width="8.5rem" height="44px" /> : (
+            {signingOut ? <button className="nav-stack-btn" disabled aria-busy="true"><Spinner /> Signing out…</button>
+              : loading ? <Skeleton width="8.5rem" height="44px" /> : (
               <div className="nav-dropdown-wrap nav-account-wrap"
                 onMouseEnter={() => enterMenu('account')}
                 onMouseLeave={leaveMenu}
@@ -239,9 +240,9 @@ export function Navbar({ open, categoriesData }) {
                             Staff Dashboard <ArrowRight />
                           </Link>
                         )}
-                        <button type="button" className="list-item" role="menuitem"
+                        <button type="button" className="list-item" role="menuitem" disabled={signingOut} aria-busy={signingOut}
                           onClick={() => { setHoverMenu(null); logout(); }}>
-                          <LogOut size={16} /> Sign out
+                          {signingOut ? <><Spinner /> Signing out…</> : <><LogOut size={16} /> Sign out</>}
                         </button>
                       </>
                     ) : (
@@ -308,6 +309,9 @@ export function Navbar({ open, categoriesData }) {
               )}
             </div>
 
+            {categoriesData.loading && ['5em', '4em', '3em', '5em'].map((width, index) => (
+              <span className="nav-cat-shortcut" key={index}><Skeleton width={width} /></span>
+            ))}
             {(categoriesData.data?.categories ?? []).slice(0, 4).map(cat => (
               <Link key={cat._id} className="nav-cat-shortcut" to={'/catalog?category=' + cat.slug}>
                 {cat.name}

@@ -1,5 +1,7 @@
 import {
   createContext,
+  useCallback,
+  useSyncExternalStore,
   useContext,
   useEffect,
   useId,
@@ -24,6 +26,20 @@ import {
   Wallet,
   FlaskConical,
 } from "vento-frontend/icons";
+
+import { progressVisible, subscribeProgress } from '../activity';
+
+export function TopProgressBar() {
+  const visible = useSyncExternalStore(subscribeProgress, progressVisible);
+  return visible ? <div className="top-progress" role="progressbar" aria-label="Loading" /> : null;
+}
+
+export function Spinner() {
+  return <svg className="action-spinner" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="3"
+      strokeLinecap="round" strokeDasharray="40 57" />
+  </svg>;
+}
 
 const ToastContext = createContext(null);
 export const useToast = () => useContext(ToastContext);
@@ -82,10 +98,9 @@ export function ToastProvider({ children }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const notify = useCallback((message, tone = "check") => setNotice({ message, tone }), []);
   return (
-    <ToastContext.Provider
-      value={(message, tone = "check") => setNotice({ message, tone })}
-    >
+    <ToastContext.Provider value={notify}>
       {children}
       {notice && (
         <Toast

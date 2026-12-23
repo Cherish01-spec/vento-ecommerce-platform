@@ -37,7 +37,7 @@ export function SignInFlow({ health }) {
 
   if (loading) return <SessionLoading />;
   if (user) return <Navigate to={returnTo || roles[user.role].home} replace />;
-  return <Outlet context={{ health, prefill, setPrefill, challenge, setChallenge }} />;
+  return <Outlet context={{ health, prefill, setPrefill, challenge, setChallenge, returnTo }} />;
 }
 
 export function RoleCards() {

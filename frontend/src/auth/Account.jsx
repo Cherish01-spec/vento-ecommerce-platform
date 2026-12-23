@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../AuthContext';
 import { apiRequest } from './api';
 import { roles } from './roles';
-import { StatusIcon, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, Skeleton, Spinner, useToast } from '../components/ui';
 
 const emptyForm = {
   label: '',
@@ -23,11 +23,8 @@ const emptyForm = {
 };
 
 export function Account() {
-  const { user, logout } = useAuth();
+  const { user, logout, signingOut } = useAuth();
   const notify = useToast();
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState('');
-
   const [addresses, setAddresses] = useState([]);
   const [loadingAddr, setLoadingAddr] = useState(true);
   const [addrError, setAddrError] = useState('');
@@ -53,18 +50,6 @@ export function Account() {
   useEffect(() => {
     loadAddresses();
   }, [loadAddresses]);
-
-  async function signOut() {
-    setSigningOut(true);
-    setSignOutError('');
-    try {
-      await logout();
-      notify('You’re logged out.');
-    } catch (failure) {
-      setSignOutError(failure.message);
-      setSigningOut(false);
-    }
-  }
 
   function openNew() {
     setEditingId('new');
@@ -171,16 +156,11 @@ export function Account() {
           <div className="eyebrow">{roles[user.role].label} access</div>
           <h1>My account<span>.</span></h1>
         </div>
-        <button type="button" className="btn-secondary" onClick={signOut} disabled={signingOut}>
-          <LogOut size={16} /> {signingOut ? 'Logging out…' : 'Log out'}
+        <button type="button" className="btn-secondary" onClick={logout} aria-busy={signingOut} disabled={signingOut}>
+          {signingOut ? <><Spinner /> Signing out…</> : <><LogOut size={16} /> Log out</>}
         </button>
       </div>
 
-      {signOutError && (
-        <div className="commerce-banner warn" role="alert">
-          <AlertTriangle size={17} /> <span>{signOutError}</span>
-        </div>
-      )}
 
       <div className="account-grid">
         <section className="checkout-card account-profile" aria-labelledby="profile-heading">

@@ -1,13 +1,17 @@
-import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
+const cost = 10;
+// Precomputed dummy digest keeps unknown-account checks comparable without cold-start hashing.
+const fallbackHash = '$2b$10$eZJP/zTHhCEtohx5leVAUuYiwCpqMfoUhSh47xYx6c1Gy/yh1hia2';
+
 export function hashPassword(password) {
-  return bcrypt.hash(password, 12);
+  return bcrypt.hash(password, cost);
 }
 
-// Run the same expensive comparison for unknown or disabled accounts.
-const fallbackHash = bcrypt.hash(randomBytes(32).toString('hex'), 10);
+export function matchesPassword(password, hash) {
+  return bcrypt.compare(password, hash ?? fallbackHash);
+}
 
-export async function matchesPassword(password, hash) {
-  return bcrypt.compare(password, hash ?? await fallbackHash);
+export function needsRehash(hash) {
+  return bcrypt.getRounds(hash) !== cost;
 }

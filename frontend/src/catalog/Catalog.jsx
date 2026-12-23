@@ -156,7 +156,7 @@ export function Catalog({ categories }) {
           <h2 className="sr-only" id="catalog-results">Catalog results</h2>
           <div className="results-bar">
             <span role="status">{data ? data.total + (data.total === 1 ? ' product' : ' products')
-              : error ? 'Unavailable' : 'Loading…'}</span>
+              : error ? 'Unavailable' : <Skeleton width="6em" />}</span>
             <label>Sort by
               <select value={params.get('sort') ?? (q ? 'relevance' : 'newest')}
                 onChange={e => update({ sort: e.target.value })}>
@@ -187,7 +187,7 @@ export function Catalog({ categories }) {
             </div>
           ) : (
             <>
-              <ProductGrid products={data?.products} count={6} />
+              <ProductGrid products={data?.products} count={12} />
               {data && <Pagination page={data.page} totalPages={data.totalPages} pageLink={page => '?' + updatedParams({ page })} />}
             </>
           )}

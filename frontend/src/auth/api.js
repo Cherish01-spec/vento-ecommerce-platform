@@ -1,3 +1,5 @@
+import { withProgress } from '../activity';
+
 const rawBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 const API_PREFIX = rawBase
   ? (rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`)
@@ -30,16 +32,27 @@ export function apiUrl(path = '') {
   return cleaned ? `${API_PREFIX}/${cleaned}` : API_PREFIX;
 }
 
-export async function apiRequest(path, { method, body, headers, signal } = {}) {
+// Only these endpoints are guaranteed to have no user-dependent fields.
+export const publicCatalog = path => /^(?:categories|products(?:\?[^#]*|\/[a-z0-9-]+)?)$/.test(path);
+
+export function apiRequest(path, options = {}) {
+  const work = send(path, options);
+  return options.silent ? work : withProgress(work);
+}
+
+async function send(path, { method, body, headers, signal, keepalive = false }) {
   const hasBody = body !== undefined;
   const verb = method ?? (hasBody ? 'POST' : 'GET');
-  const token = getSessionToken();
+  const shared = verb === 'GET' && publicCatalog(path);
+  const anonymous = shared || path === 'health' || path === 'demo/credentials';
+  const token = anonymous ? '' : getSessionToken();
   let response, result;
   try {
     response = await fetch(apiUrl(path), {
       method: verb,
-      credentials: 'include',
-      cache: 'no-store',
+      credentials: anonymous ? 'omit' : 'include',
+      cache: shared ? 'default' : 'no-store',
+      keepalive,
       signal: signal ?? AbortSignal.timeout(verb === 'GET' ? 8000 : 40_000),
       headers: {
         ...(hasBody && { 'Content-Type': 'application/json' }),

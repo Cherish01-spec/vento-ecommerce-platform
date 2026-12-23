@@ -1,3 +1,4 @@
+import { TableSkeleton } from '../components/Loading';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, Edit3, Layers, Plus, RotateCw, Search, Trash2, X,
@@ -5,7 +6,7 @@ import {
 import { apiRequest } from '../auth/api';
 import { Pagination } from '../catalog/Products';
 import { formatAttributes, formatMoney, toPaise } from '../commerce/format';
-import { StatusIcon, Modal, Skeleton, useToast } from '../components/ui';
+import { StatusIcon, Modal, useToast } from '../components/ui';
 
 function slugify(value) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -544,10 +545,7 @@ export function ProductsAdmin() {
       )}
 
       {loading ? (
-        <div className="dash-skeletons" role="status" aria-label="Loading catalog data">
-          <Skeleton height="3.2rem" />
-          <Skeleton height="14rem" />
-        </div>
+        <TableSkeleton label="catalog data" />
       ) : error ? (
         <div className="commerce-empty" role="alert">
           <AlertTriangle size={24} />

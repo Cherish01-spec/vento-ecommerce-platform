@@ -29,10 +29,14 @@ const productSchema = new mongoose.Schema({
   dealBadge: { type: String, trim: true },
   ratingAvg: { type: Number, min: 0, max: 5, default: 0 },
   ratingCount: { type: Number, min: 0, validate: Number.isSafeInteger, default: 0 },
+  isFeatured: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
 productSchema.index({ title: 'text', brand: 'text', description: 'text' }, { weights: { title: 5, brand: 2 } });
 productSchema.index({ categoryId: 1, isActive: 1 });
+
+productSchema.index({ createdAt: -1, _id: 1 });
+productSchema.index({ isFeatured: 1, isActive: 1 });
 
 export const Product = mongoose.model('Product', productSchema);

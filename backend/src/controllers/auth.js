@@ -1,9 +1,12 @@
+import { waitUntil } from '@vercel/functions';
 import { env } from '../config/env.js';
+import { outsideRequest } from '../middleware/timing.js';
+import { connectForRequest } from '../middleware/database.js';
 import { ApiError } from '../middleware/errorHandler.js';
-import { User } from '../models/User.js';
-import { hashPassword, matchesPassword } from '../services/password.js';
+import { User, roles } from '../models/User.js';
+import { hashPassword, matchesPassword, needsRehash } from '../services/password.js';
 import { issueOtp, resendOtp, verifyOtp } from '../services/otpService.js';
-import { clearSession, issueSession } from '../services/session.js';
+import { clearSession, issueSession, readSession } from '../services/session.js';
 
 function publicUser({ id, _id, name, email, role, isDemo }) {
   return { id: id ?? String(_id), name, email, role, isDemo };
@@ -19,10 +22,18 @@ export async function login(req, res) {
   const { email, password } = req.body;
   const user = await User.findOne({
     email, isActive: true, ...(!env.DEMO_MODE && { isDemo: false }),
-  }).select('+passwordHash _id name email role isDemo authVersion').lean();
+  }).select('passwordHash _id email authVersion').lean();
   const matches = await matchesPassword(password, user?.passwordHash);
   if (!user || !matches) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
-  res.json({ ok: true, data: await issueOtp(user) });
+  const challenge = await issueOtp(user);
+  // Migrate old hashes only after a valid password, without racing a password change.
+  if (needsRehash(user.passwordHash)) {
+    const migrate = outsideRequest(() => hashPassword(password).then(passwordHash =>
+      User.updateOne({ _id: user._id, passwordHash: user.passwordHash }, { $set: { passwordHash } })
+    )).catch(() => console.warn('Password cost migration deferred.'));
+    if (process.env.VERCEL) waitUntil(migrate);
+  }
+  res.json({ ok: true, data: challenge });
 }
 
 export async function verify(req, res) {
@@ -41,5 +52,14 @@ export function me(req, res) {
 
 export async function logout(req, res) {
   clearSession(res);
+  const session = readSession(req);
+  // Revoke the bearer fallback in a single indexed write, even when cookies are blocked.
+  if (session) {
+    await connectForRequest(res);
+    await User.updateOne({
+      _id: session.sub, authVersion: session.version, isActive: true, role: { $in: roles },
+      ...(!env.DEMO_MODE && { isDemo: false }),
+    }, { $inc: { authVersion: 1 } });
+  }
   res.json({ ok: true, data: { loggedOut: true } });
 }

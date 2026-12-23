@@ -1,3 +1,4 @@
+import { addOrderMedia } from '../services/orderMedia.js';
 import { inRupees, variantRupees } from '../services/rupees.js';
 import { Types } from 'mongoose';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -8,7 +9,6 @@ import { Review } from '../models/Review.js';
 import { StockReservation } from '../models/StockReservation.js';
 import { User, roles } from '../models/User.js';
 import { Wishlist } from '../models/Wishlist.js';
-import { streamOrderInvoice } from '../services/invoicePdf.js';
 import { settle } from '../services/paymentAdapter.js';
 import { withSynthesizedTracking } from '../services/routeNetwork.js';
 import { transaction } from '../services/stockService.js';
@@ -28,6 +28,7 @@ export async function listOrders(req, res) {
       .skip((page - 1) * pageSize).limit(pageSize).lean(),
     Order.countDocuments(filter),
   ]);
+  await addOrderMedia(orders);
   ok(res, { orders: orders.map(o => withSynthesizedTracking(inRupees(o))), page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
 }
 
@@ -37,10 +38,12 @@ export async function getOrder(req, res) {
     orderNumber: res.locals.params.orderNumber,
   }).select('-__v -cartVersion').lean();
   if (!order) throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order not found.');
-  if (order.orderStatus === 'PENDING_PAYMENT') {
-    const hold = await StockReservation.findOne({ checkoutId: order._id }).select('expiresAt').lean();
-    if (hold) order.expiresAt = hold.expiresAt;
-  }
+  const [hold] = await Promise.all([
+    order.orderStatus === 'PENDING_PAYMENT'
+      ? StockReservation.findOne({ checkoutId: order._id }).select('expiresAt').lean() : null,
+    addOrderMedia([order]),
+  ]);
+  if (hold) order.expiresAt = hold.expiresAt;
   ok(res, { order: withSynthesizedTracking(inRupees(order)) });
 }
 
@@ -57,6 +60,7 @@ export async function cancelOrder(req, res) {
     await settle(order._id, 'CANCELLED');
   }
   const updated = await Order.findById(order._id).select('-__v -cartVersion').lean();
+  await addOrderMedia([updated]);
   ok(res, { order: withSynthesizedTracking(inRupees(updated)) });
 }
 
@@ -71,6 +75,7 @@ export async function downloadInvoice(req, res) {
   const customer = String(order.userId) === String(req.user._id)
     ? req.user
     : await User.findById(order.userId).select('name email').lean();
+  const { streamOrderInvoice } = await import('../services/invoicePdf.js');
   streamOrderInvoice(res, order, customer);
 }
 

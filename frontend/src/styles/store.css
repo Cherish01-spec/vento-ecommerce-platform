@@ -485,12 +485,10 @@ kbd { box-shadow: var(--low); margin-left: auto; padding: 2px 7px; font: 550 .8r
     transform: scale(1.035) translateY(-5px);
   }
 }
-.hero-slide-layer.is-active:not(.is-loaded)::before {
-  content: '';
+.hero-stage-stack > .skeleton {
   position: absolute;
   inset: 14%;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+  border-radius: var(--hero-radius);
 }
 .hero-contact-shadow {
   position: absolute;

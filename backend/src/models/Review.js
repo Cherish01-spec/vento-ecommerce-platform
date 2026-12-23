@@ -24,6 +24,7 @@ const reviewSchema = new mongoose.Schema({
 
 reviewSchema.index({ userId: 1, productId: 1 }, { unique: true });
 reviewSchema.index({ productId: 1, helpfulCount: -1, createdAt: -1 });
+reviewSchema.index({ productId: 1, isVerifiedPurchase: 1, rating: 1, createdAt: -1 });
 reviewSchema.index({ _id: 1, 'votes.userId': 1 });
 
 export const Review = mongoose.model('Review', reviewSchema);

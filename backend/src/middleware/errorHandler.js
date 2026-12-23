@@ -43,5 +43,5 @@ function publicError(error) {
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   const { status, code, message, details } = publicError(error);
-  res.status(status).json({ ok: false, error: { code, message, details } });
+  res.set('Cache-Control', 'no-store').status(status).json({ ok: false, error: { code, message, details } });
 }
