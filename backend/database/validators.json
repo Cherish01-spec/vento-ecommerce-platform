@@ -1,0 +1,614 @@
+{
+  "addresses": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "userId", "recipientName", "phone", "line1", "city", "state", "postalCode", "country"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "label": { "bsonType": ["string", "null"] },
+        "recipientName": { "bsonType": "string", "minLength": 1 },
+        "phone": { "bsonType": "string", "minLength": 1 },
+        "line1": { "bsonType": "string", "minLength": 1 },
+        "line2": { "bsonType": ["string", "null"] },
+        "city": { "bsonType": "string", "minLength": 1 },
+        "state": { "bsonType": "string", "minLength": 1 },
+        "postalCode": { "bsonType": "string", "minLength": 1 },
+        "country": { "bsonType": "string", "minLength": 1 },
+        "isDefault": { "bsonType": ["bool", "null"] },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "carts": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "userId"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "items": {
+          "bsonType": ["array", "null"],
+          "items": {
+            "bsonType": "object",
+            "required": ["variantId", "quantity"],
+            "additionalProperties": false,
+            "properties": {
+              "variantId": { "bsonType": "objectId" },
+              "quantity": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 }
+            }
+          }
+        },
+        "mergeKeys": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": ["string", "null"] }
+        },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "categories": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "name", "slug"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "name": { "bsonType": "string", "minLength": 1 },
+        "slug": { "bsonType": "string", "minLength": 1, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "parentId": { "bsonType": ["objectId", "null"] },
+        "attributeTemplates": {
+          "bsonType": "array",
+          "items": {
+            "bsonType": "object",
+            "required": ["key", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "bsonType": "string",
+                "minLength": 1,
+                "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,39}$"
+              },
+              "label": { "bsonType": "string", "minLength": 1 },
+              "values": {
+                "bsonType": ["array", "null"],
+                "items": { "bsonType": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "coupons": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "code", "type", "minSubtotalCents", "usedCount"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "currency": { "bsonType": "string", "enum": ["inr"] },
+        "code": { "bsonType": "string", "minLength": 1 },
+        "type": { "bsonType": "string", "enum": ["PERCENT", "FIXED"], "minLength": 1 },
+        "percent": { "bsonType": "number", "minimum": 1, "maximum": 100, "multipleOf": 1 },
+        "valueCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "minSubtotalCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "maxDiscountCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "maxUses": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "usedCount": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "perUserLimit": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "expiresAt": { "bsonType": ["date", "null"] },
+        "isActive": { "bsonType": ["bool", "null"] },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "enum": ["PERCENT"] }
+          },
+          "required": ["percent"],
+          "not": { "required": ["valueCents"] }
+        },
+        {
+          "properties": {
+            "type": { "enum": ["FIXED"] }
+          },
+          "required": ["valueCents"],
+          "not": { "required": ["percent"] }
+        }
+      ]
+    }
+  },
+  "orders": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": [
+        "_id",
+        "orderNumber",
+        "userId",
+        "items",
+        "cartVersion",
+        "currency",
+        "subtotalCents",
+        "discountCents",
+        "shippingCents",
+        "taxCents",
+        "totalCents",
+        "shippingAddressSnapshot",
+        "paymentMethod",
+        "paymentStatus",
+        "orderStatus"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "orderNumber": { "bsonType": "string", "minLength": 1 },
+        "userId": { "bsonType": "objectId" },
+        "items": {
+          "bsonType": "array",
+          "minItems": 1,
+          "items": {
+            "bsonType": "object",
+            "required": ["productId", "variantId", "sku", "title", "quantity", "unitPriceCents"],
+            "additionalProperties": false,
+            "properties": {
+              "productId": { "bsonType": "objectId" },
+              "variantId": { "bsonType": "objectId" },
+              "sku": { "bsonType": "string", "minLength": 1 },
+              "title": { "bsonType": "string", "minLength": 1 },
+              "attributes": {
+                "bsonType": ["object", "null"],
+                "additionalProperties": { "bsonType": ["string", "null"] }
+              },
+              "quantity": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+              "unitPriceCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 }
+            }
+          }
+        },
+        "cartVersion": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "currency": { "bsonType": "string", "enum": ["inr", "usd"], "minLength": 1 },
+        "subtotalCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "discountCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "shippingCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "taxCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "totalCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "couponCode": { "bsonType": ["string", "null"] },
+        "shippingAddressSnapshot": {
+          "bsonType": "object",
+          "required": ["recipientName", "phone", "line1", "city", "state", "postalCode", "country"],
+          "additionalProperties": false,
+          "properties": {
+            "label": { "bsonType": ["string", "null"] },
+            "recipientName": { "bsonType": "string", "minLength": 1 },
+            "phone": { "bsonType": "string", "minLength": 1 },
+            "line1": { "bsonType": "string", "minLength": 1 },
+            "line2": { "bsonType": ["string", "null"] },
+            "city": { "bsonType": "string", "minLength": 1 },
+            "state": { "bsonType": "string", "minLength": 1 },
+            "postalCode": { "bsonType": "string", "minLength": 1 },
+            "country": { "bsonType": "string", "minLength": 1 }
+          }
+        },
+        "paymentMethod": { "bsonType": "string", "enum": ["STRIPE", "DEMO_SIM", "COD"], "minLength": 1 },
+        "paymentStatus": {
+          "bsonType": "string",
+          "enum": ["PENDING", "DUE", "PAID", "FAILED", "EXPIRED", "CANCELLED", "REFUND_PENDING", "REFUNDED"],
+          "minLength": 1
+        },
+        "orderStatus": {
+          "bsonType": "string",
+          "enum": ["PENDING_PAYMENT", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"],
+          "minLength": 1
+        },
+        "tracking": {
+          "bsonType": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "trackingNumber": { "bsonType": ["string", "null"] },
+            "carrier": { "bsonType": ["string", "null"] },
+            "estimatedDeliveryAt": { "bsonType": ["date", "null"] },
+            "events": {
+              "bsonType": ["array", "null"],
+              "items": {
+                "bsonType": "object",
+                "required": ["status", "title", "location", "facilityType", "lng", "lat", "timestamp"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": { "bsonType": "string", "minLength": 1 },
+                  "title": { "bsonType": "string", "minLength": 1 },
+                  "description": { "bsonType": ["string", "null"] },
+                  "location": { "bsonType": "string", "minLength": 1 },
+                  "hubCode": { "bsonType": ["string", "null"] },
+                  "facilityType": {
+                    "bsonType": "string",
+                    "enum": [
+                      "ORIGIN_WAREHOUSE",
+                      "REGIONAL_HUB",
+                      "SORTING_GODOWN",
+                      "LOCAL_DISPATCH",
+                      "DESTINATION"
+                    ],
+                    "minLength": 1
+                  },
+                  "lng": { "bsonType": "number" },
+                  "lat": { "bsonType": "number" },
+                  "timestamp": { "bsonType": "date" }
+                }
+              }
+            },
+            "route": {
+              "bsonType": "object",
+              "additionalProperties": false,
+              "properties": {
+                "origin": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": { "bsonType": ["string", "null"] },
+                    "hubCode": { "bsonType": ["string", "null"] },
+                    "city": { "bsonType": ["string", "null"] },
+                    "state": { "bsonType": ["string", "null"] },
+                    "lng": { "bsonType": ["number", "null"] },
+                    "lat": { "bsonType": ["number", "null"] }
+                  }
+                },
+                "stops": {
+                  "bsonType": ["array", "null"],
+                  "items": {
+                    "bsonType": "object",
+                    "required": ["name", "hubCode", "city", "facilityType", "lng", "lat", "status"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "bsonType": "string", "minLength": 1 },
+                      "hubCode": { "bsonType": "string", "minLength": 1 },
+                      "city": { "bsonType": "string", "minLength": 1 },
+                      "state": { "bsonType": ["string", "null"] },
+                      "facilityType": {
+                        "bsonType": "string",
+                        "enum": [
+                          "ORIGIN_WAREHOUSE",
+                          "REGIONAL_HUB",
+                          "SORTING_GODOWN",
+                          "LOCAL_DISPATCH",
+                          "DESTINATION"
+                        ],
+                        "minLength": 1
+                      },
+                      "lng": { "bsonType": "number" },
+                      "lat": { "bsonType": "number" },
+                      "status": {
+                        "bsonType": "string",
+                        "enum": ["PASSED", "CURRENT", "UPCOMING"],
+                        "minLength": 1
+                      },
+                      "arrivedAt": { "bsonType": ["date", "null"] }
+                    }
+                  }
+                },
+                "destination": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "city": { "bsonType": ["string", "null"] },
+                    "state": { "bsonType": ["string", "null"] },
+                    "postalCode": { "bsonType": ["string", "null"] },
+                    "lng": { "bsonType": ["number", "null"] },
+                    "lat": { "bsonType": ["number", "null"] }
+                  }
+                },
+                "progress": { "bsonType": ["number", "null"], "minimum": 0, "maximum": 1 },
+                "currentPosition": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "lng": { "bsonType": ["number", "null"] },
+                    "lat": { "bsonType": ["number", "null"] },
+                    "label": { "bsonType": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "otp_sessions": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": [
+        "_id",
+        "userId",
+        "authVersion",
+        "pendingTokenHash",
+        "otpHash",
+        "sentAt",
+        "demoMode",
+        "expiresAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "authVersion": { "bsonType": "number" },
+        "pendingTokenHash": { "bsonType": "string", "minLength": 1 },
+        "otpHash": { "bsonType": "string", "minLength": 1 },
+        "attempts": { "bsonType": ["number", "null"], "minimum": 0 },
+        "sentAt": { "bsonType": "date" },
+        "demoMode": { "bsonType": "bool" },
+        "expiresAt": { "bsonType": "date" },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "payments": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": [
+        "_id",
+        "orderId",
+        "userId",
+        "idempotencyKey",
+        "requestHash",
+        "provider",
+        "amountCents",
+        "currency",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "orderId": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "idempotencyKey": { "bsonType": "string", "minLength": 1 },
+        "requestHash": { "bsonType": "string", "minLength": 1 },
+        "provider": { "bsonType": "string", "enum": ["STRIPE", "DEMO_SIM", "COD"], "minLength": 1 },
+        "providerSessionId": { "bsonType": ["string", "null"] },
+        "checkoutUrl": { "bsonType": ["string", "null"] },
+        "paymentIntentId": { "bsonType": ["string", "null"] },
+        "refundId": { "bsonType": ["string", "null"] },
+        "amountCents": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "currency": { "bsonType": "string", "enum": ["inr", "usd"], "minLength": 1 },
+        "status": {
+          "bsonType": "string",
+          "enum": ["PENDING", "DUE", "PAID", "FAILED", "EXPIRED", "CANCELLED", "REFUND_PENDING", "REFUNDED"],
+          "minLength": 1
+        },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "products": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "title", "slug", "description", "brand", "categoryId"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "title": { "bsonType": "string", "minLength": 1 },
+        "slug": { "bsonType": "string", "minLength": 1, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "description": { "bsonType": "string", "minLength": 1 },
+        "brand": { "bsonType": "string", "minLength": 1 },
+        "categoryId": { "bsonType": "objectId" },
+        "tags": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": ["string", "null"] }
+        },
+        "highlights": {
+          "bsonType": ["array", "null"],
+          "items": {
+            "bsonType": "object",
+            "required": ["label", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "bsonType": "string", "minLength": 1 },
+              "value": { "bsonType": "string", "minLength": 1 }
+            }
+          }
+        },
+        "details": {
+          "bsonType": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "bsonType": ["array", "null"],
+              "items": { "bsonType": ["string", "null"] }
+            },
+            "fullDescription": { "bsonType": ["string", "null"] },
+            "careWarranty": { "bsonType": ["string", "null"] }
+          }
+        },
+        "serviceBadges": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": ["string", "null"] }
+        },
+        "deliveryEstimateDays": { "bsonType": "number", "minimum": 1, "maximum": 30, "multipleOf": 1 },
+        "dealBadge": { "bsonType": ["string", "null"] },
+        "ratingAvg": { "bsonType": ["number", "null"], "minimum": 0, "maximum": 5 },
+        "ratingCount": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "isFeatured": { "bsonType": ["bool", "null"] },
+        "isActive": { "bsonType": ["bool", "null"] },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "product_variants": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": [
+        "_id",
+        "productId",
+        "sku",
+        "attributes",
+        "attributeKey",
+        "priceCents",
+        "stockQty",
+        "reservedQty",
+        "lowStockThreshold"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "currency": { "bsonType": "string", "enum": ["inr"] },
+        "productId": { "bsonType": "objectId" },
+        "sku": { "bsonType": "string", "minLength": 1 },
+        "attributes": {
+          "bsonType": "object",
+          "patternProperties": {
+            "^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,39}$": { "bsonType": "string", "maxLength": 80, "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        "attributeKey": { "bsonType": "string", "minLength": 1 },
+        "priceCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "compareAtCents": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 },
+        "stockQty": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "reservedQty": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "lowStockThreshold": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 },
+        "images": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": "string", "minLength": 1 }
+        },
+        "finishHex": { "bsonType": ["string", "null"], "pattern": "(?i)(?:^$|^#[0-9a-f]{6}$)" },
+        "modelKey": { "bsonType": ["string", "null"], "pattern": "(?:^$|^[a-z0-9-]{1,100}$)" },
+        "zoomImages": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": ["string", "null"] }
+        },
+        "spinFrames": {
+          "bsonType": ["array", "null"],
+          "items": { "bsonType": ["string", "null"] }
+        },
+        "isActive": { "bsonType": ["bool", "null"] },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "reviews": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "userId", "productId", "orderId", "rating"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "productId": { "bsonType": "objectId" },
+        "orderId": { "bsonType": "objectId" },
+        "authorName": { "bsonType": ["string", "null"] },
+        "authorLocation": { "bsonType": ["string", "null"] },
+        "variantLabel": { "bsonType": ["string", "null"] },
+        "rating": { "bsonType": "number", "minimum": 1, "maximum": 5, "multipleOf": 1 },
+        "title": { "bsonType": ["string", "null"] },
+        "body": { "bsonType": ["string", "null"] },
+        "helpfulCount": { "bsonType": ["number", "null"], "minimum": 0 },
+        "notHelpfulCount": { "bsonType": ["number", "null"], "minimum": 0 },
+        "votes": {
+          "bsonType": ["array", "null"],
+          "items": {
+            "bsonType": "object",
+            "required": ["userId", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "userId": { "bsonType": "objectId" },
+              "value": { "bsonType": "string", "enum": ["helpful", "not_helpful"], "minLength": 1 },
+              "updatedAt": { "bsonType": ["date", "null"] }
+            }
+          }
+        },
+        "isVerifiedPurchase": { "bsonType": ["bool", "null"] },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "stock_reservations": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "checkoutId", "userId", "items", "status", "expiresAt"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "checkoutId": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "items": {
+          "bsonType": "array",
+          "minItems": 1,
+          "items": {
+            "bsonType": "object",
+            "required": ["variantId", "quantity"],
+            "additionalProperties": false,
+            "properties": {
+              "variantId": { "bsonType": "objectId" },
+              "quantity": { "bsonType": "number", "minimum": 1, "multipleOf": 1, "maximum": 9007199254740991 }
+            }
+          }
+        },
+        "status": { "bsonType": "string", "enum": ["HELD", "COMMITTED", "RELEASED"], "minLength": 1 },
+        "expiresAt": { "bsonType": "date" },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "users": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "name", "email", "passwordHash", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "name": { "bsonType": "string", "maxLength": 100, "minLength": 1 },
+        "email": { "bsonType": "string", "minLength": 1 },
+        "passwordHash": { "bsonType": "string", "minLength": 1 },
+        "role": { "bsonType": "string", "enum": ["CUSTOMER", "STAFF", "ADMIN"], "minLength": 1 },
+        "isActive": { "bsonType": ["bool", "null"] },
+        "isDemo": { "bsonType": ["bool", "null"] },
+        "authVersion": { "bsonType": ["number", "null"], "minimum": 0 },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  },
+  "wishlists": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": ["_id", "userId"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "userId": { "bsonType": "objectId" },
+        "productIds": {
+          "bsonType": "array",
+          "uniqueItems": true,
+          "items": { "bsonType": "objectId" }
+        },
+        "createdAt": { "bsonType": ["date", "null"] },
+        "updatedAt": { "bsonType": ["date", "null"] },
+        "__v": { "bsonType": "number", "minimum": 0, "multipleOf": 1, "maximum": 9007199254740991 }
+      }
+    }
+  }
+}

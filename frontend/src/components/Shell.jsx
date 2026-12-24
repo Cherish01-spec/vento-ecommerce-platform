@@ -13,6 +13,8 @@ import light from '../assets/vento-logo-light.svg?inline';
 import dark from '../assets/vento-logo-dark.svg';
 import icon from '../assets/vento-icon.svg';
 import { Skeleton, Spinner } from './ui';
+import Globe from 'lucide-react/icons/globe';
+import { creator } from '../config/creator';
 
 export function ThemeToggle({ compact = false }) {
   const { theme, toggleTheme } = useTheme();
@@ -344,6 +346,7 @@ export function Navbar({ open, categoriesData, registrationEnabled }) {
                 )}
               </div>
             )}
+            <NavLink to="/creator" className="creator-nav">Creator</NavLink>
           </div>
 
           <button type="button" className="nav-zone-pill" onClick={() => requestCurrentLocation()} disabled={detecting}>
@@ -356,7 +359,33 @@ export function Navbar({ open, categoriesData, registrationEnabled }) {
   );
 }
 
+function GitHubLink() {
+  return (
+    <a className="round" href={creator.links.github} target="_blank" rel="noopener noreferrer"
+      aria-label={`${creator.displayName} on GitHub`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 1a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.71 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.24-5.11-5.54 0-1.22.44-2.22 1.15-3.01-.11-.29-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.71 10.71 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.22 2.68.11 2.97.72.79 1.15 1.79 1.15 3.01 0 4.31-2.63 5.25-5.13 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 1Z" />
+      </svg>
+    </a>
+  );
+}
+
+export function CreatorMenuLinks({ close }) {
+  return (
+    <>
+      <NavLink className="list-item creator-nav" to="/creator" onClick={close}>
+        Creator <ArrowRight />
+      </NavLink>
+      <div className="creator-credit menu-credit">
+        <span>Built by {creator.displayName} · {creator.handle}</span>
+        <GitHubLink />
+      </div>
+    </>
+  );
+}
+
 export function Footer({ health, open }) {
+  const { displayName, handle, initials, links } = creator;
   return (
     <footer className="wrap">
       <div className="copyright">
@@ -372,6 +401,26 @@ export function Footer({ health, open }) {
         window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         document.querySelector('#top .brand')?.focus({ preventScroll: true });
       }}>Back to top <ArrowUp size={16} /></a>
+      <div className="creator-credit">
+        <div className="credit-byline">
+          <span className="credit-seal" aria-hidden="true">{initials}</span>
+          <div>
+            <strong>Designed &amp; Built by {displayName} <span>({handle})</span></strong>
+            <small>Open-Source MERN E-Commerce Platform</small>
+          </div>
+        </div>
+        <div className="credit-actions">
+          <GitHubLink />
+          {links.linkedin && <a className="round" href={links.linkedin} target="_blank" rel="noopener noreferrer"
+            aria-label={`${displayName} on LinkedIn`}><b aria-hidden="true">in</b></a>}
+          {links.portfolio && <a className="round" href={links.portfolio} target="_blank" rel="noopener noreferrer"
+            aria-label={`${displayName}’s portfolio`}><Globe /></a>}
+          <Link className="btn-secondary" to={links.portfolio || '/creator'}
+            target={links.portfolio ? '_blank' : undefined} rel="noopener noreferrer">
+            Meet the Creator <ArrowRight size={16} />
+          </Link>
+        </div>
+      </div>
     </footer>
   );
 }

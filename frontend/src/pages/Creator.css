@@ -1,0 +1,264 @@
+.creator-page :is(.btn-secondary, .action) {
+  min-height: 46px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.creator-page :is(.btn-secondary, .action):active { box-shadow: var(--pressed); }
+
+.pass-license, .pass-portrait, .creator-blueprint dl > div, .creator-features li, .creator-command {
+  background: var(--socket);
+  box-shadow: var(--inset);
+}
+.pass-ribbon, .creator-eyebrow, .creator-location { display: none; }
+.pass-top, .pass-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pass-emblem {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 13vw, 60px);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: var(--control);
+  box-shadow: var(--key);
+}
+.pass-emblem img { width: 70%; height: auto; }
+.pass-code { width: min(36%, 116px); color: var(--text-muted); }
+.pass-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35%;
+  gap: 10px;
+  align-items: center;
+}
+.pass-identity :is(strong, .pass-handle, p) {
+  color: color-mix(in srgb, var(--text-muted) var(--engraving-ink, 92%), var(--face));
+  text-shadow:
+    -.035em -.045em .045em var(--contact),
+    .025em .035em .025em var(--top);
+}
+.pass-identity strong {
+  --engraving-ink: 84%;
+  font-size: clamp(1.95rem, 8.6vw, 2.65rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.pass-handle {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(.79rem, 3.4vw, .98rem);
+  font-weight: 570;
+  overflow-wrap: anywhere;
+}
+.pass-identity p {
+  margin-top: 13px;
+  font-size: clamp(.6rem, 2.6vw, .7rem);
+  line-height: 1.5;
+  font-weight: 760;
+  letter-spacing: .055em;
+  text-wrap: balance;
+}
+.pass-portrait {
+  width: 100%;
+  max-width: 130px;
+  aspect-ratio: 1;
+  justify-self: end;
+  padding: clamp(6px, 1.7vw, 9px);
+  border-radius: var(--radius);
+}
+.pass-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: inherit;
+  display: block;
+}
+.pass-foot {
+  border-top: 1px dashed var(--wall);
+  padding-top: 17px;
+}
+.pass-license {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: clamp(.61rem, 2.6vw, .68rem);
+  color: var(--accent-text);
+  letter-spacing: .065em;
+}
+.pass-grooves {
+  width: 50px;
+  height: 22px;
+  background: repeating-linear-gradient(110deg, var(--wall) 0 2px, var(--top) 2px 3px, transparent 3px 7px);
+}
+.creator-intro {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.creator-intro h1 {
+  font-size: clamp(1.85rem, 9.4vw, 2.85rem);
+  line-height: 1.04;
+  letter-spacing: -.06em;
+  font-weight: 795;
+}
+.creator-intro h1 br { display: none; }
+.creator-intro h1 span { color: var(--marker); }
+.creator-bio {
+  color: var(--text-muted);
+  font-size: clamp(.92rem, 3.8vw, 1rem);
+  line-height: 1.53;
+  max-width: 49ch;
+  text-wrap: pretty;
+}
+.creator-actions {
+  display: flex;
+  gap: clamp(10px, 3vw, 18px);
+  width: 100%;
+  margin: 4px 0;
+}
+.creator-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.creator-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.17rem;
+}
+.creator-panel h2 svg { width: 20px; height: 20px; color: var(--accent-text); }
+.creator-blueprint dl, .creator-features {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.creator-blueprint dl > div {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  min-height: 90px;
+  padding: 12px 2px;
+  border-radius: 14px;
+  text-align: center;
+}
+.creator-blueprint dd {
+  grid-row: 1;
+  margin: 0;
+  font-size: clamp(1.2rem, 5vw, 1.5rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  color: var(--accent-text);
+}
+.creator-blueprint p, .creator-blueprint dt {
+  font-weight: 640;
+  color: var(--text-muted);
+  font-size: .75rem;
+  text-align: center;
+}
+.creator-blueprint p { font-size: .82rem; }
+.creator-features {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  list-style: none;
+}
+.creator-features li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  min-height: 38px;
+  border-radius: var(--control-radius);
+  font-weight: 650;
+  font-size: .8rem;
+}
+.creator-features svg { color: var(--accent-text); }
+.creator-command {
+  display: grid;
+  align-content: space-between;
+  justify-items: end;
+  flex: 1;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 14px;
+}
+.creator-command code {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 550 .82rem/1.55 ui-monospace, Consolas, monospace;
+}
+.creator-command .action {
+  min-width: 104px;
+  padding: 8px 14px;
+  border-radius: var(--control-radius);
+  gap: 7px;
+  min-height: 44px;
+  font-size: .82rem;
+}
+.creator-command .manual-copy { width: 100%; min-width: 0; }
+.creator-return { width: 100%; margin: 24px 0 8px; }
+@media (max-width: 1023px) {
+  .creator-actions .action, .creator-actions .btn-secondary {
+    flex: 1;
+    gap: 6px;
+    padding: 9px 4px;
+    font-size: clamp(.79rem, 3.4vw, .95rem);
+  }
+  .creator-actions .action { flex: 1.15; }
+}
+@media (max-width: 389px), (min-width: 1024px) and (max-width: 1180px) {
+  .creator-features li { padding-inline: 8px; font-size: .74rem; gap: 6px; }
+  .creator-blueprint dl { gap: 7px; }
+  .creator-blueprint dt { font-size: .68rem; }
+  .creator-blueprint dd { font-size: 1.25rem; }
+}
+@media (max-width: 350px) {
+  .creator-actions .btn-secondary svg { display: none; }
+  .creator-blueprint dd { font-size: 1.06rem; }
+}
+@media (min-width: 1024px) {
+  .creator-return { display: none; }
+  .creator-intro { gap: 21px; }
+  .creator-intro h1 { font-size: clamp(4.5rem, 6.7vw, 6rem); line-height: .99; }
+  .creator-intro h1 br { display: inline; }
+  .creator-eyebrow {
+    display: block;
+    color: var(--accent-text);
+    font-weight: 800;
+    font-size: .76rem;
+    letter-spacing: .19em;
+  }
+  .creator-bio { font-size: clamp(1rem, 1.23vw, 1.11rem); }
+  .creator-actions :is(.action,.btn-secondary) { min-height: 50px; padding-inline: 24px; }
+  .creator-location {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: .86rem;
+    font-weight: 560;
+  }
+  .pass-stage { position: relative; isolation: isolate; }
+  .pass-ribbon {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: -21% -8% -21% -3%;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to right, transparent, black 12% 88%, transparent),
+                linear-gradient(to bottom, transparent, black 16% 84%, transparent);
+    mask-composite: intersect;
+  }
+  .pass-ribbon svg { width: 100%; height: 100%; }
+}

@@ -72,7 +72,7 @@ export function StatusIcon({ name, size = 24 }) {
 
 export function Toast({ message, dismiss, tone, leaving }) {
   return (
-    <div className={leaving ? "toast leaving" : "toast"} role="status">
+    <div className={leaving ? "toast leaving" : "toast"} role="status" aria-live="polite">
       <StatusIcon name={tone} size={32} />
       <div>
         <strong>{tone === "warning" ? "Please check" : "Vento"}</strong>

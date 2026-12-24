@@ -21,8 +21,7 @@
   z-index: 5;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
-  backdrop-filter: blur(4px);
+  background: var(--bg-surface);
 }
 
 .vnt-map-loading-label {

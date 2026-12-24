@@ -1,5 +1,6 @@
 node_modules/
 /agents/
+/docs/agents/
 dist/
 build/
 .vercel/

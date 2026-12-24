@@ -112,6 +112,8 @@ Try the complete storefront immediately on **[vento-ecommerce-platform-eifc.verc
 
 ```text
 vento/
+├── docs/
+│   └── schema.md              # MongoDB collections, relationships, examples and audit findings
 ├── frontend/                  # React + Vite storefront, 3D viewer, MapLibre route map, dashboards
 │   ├── src/
 │   │   ├── assets/            # Brand SVGs, hero WebPs, .glb 3D models, studio & README visuals
@@ -124,6 +126,9 @@ vento/
 │   ├── .env.example
 │   └── vercel.json            # SPA catch-all rewrite for direct client route navigation
 ├── backend/                   # Express 5 API, Mongoose models, seed scripts, Vercel Express app
+│   ├── database/
+│   │   ├── shema.js           # Manual MongoDB index checks and creation
+│   │   └── validators.json    # Native validation rules keyed by collection
 │   ├── src/
 │   │   ├── config/            # Zod env validation, cached Mongoose connection, Stripe adapter
 │   │   ├── controllers/       # Auth, catalog, commerce, orders, staff, admin, health
@@ -147,6 +152,9 @@ vento/
 - **MongoDB Atlas** cluster URI (replica set enabled for multi-item checkout transactions)
 
 ### 2. Backend Setup
+
+For a fresh Atlas cluster, follow [Database architecture and maintenance](#database-architecture-and-maintenance) after configuring the environment and before seeding.
+
 ```bash
 cd backend
 npm install
@@ -185,6 +193,85 @@ Open `http://localhost:5173`. Locally, Vite proxies `/api` requests directly to 
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `VITE_API_BASE_URL` | Production | Deployed backend URL (`https://vento-ecommerce-platform.vercel.app`); leave unset locally |
+
+---
+
+## Database architecture and maintenance
+
+Vento uses a MongoDB replica set for checkout and inventory transactions. The [Mongoose models](backend/src/models/) and [shared field definitions](backend/src/models/fields.js) define what the application writes. The database tools run separately from the API.
+
+| Resource | When to use it |
+| --- | --- |
+| [MongoDB schema](docs/schema.md) | Explore the relationship diagram, field definitions, indexes, sample documents and seed exceptions. |
+| [Index checker](backend/database/shema.js) | Compare database indexes with the installed models and create missing indexes on request. |
+| [Native validators](backend/database/validators.json) | Inspect or apply a collection's BSON rules in Atlas, Compass or `mongosh`. |
+
+### Set up Atlas and verify indexes
+
+Run the following commands from `backend/` after installing dependencies with `npm ci` or completing the installation step above. Use [`.env.example`](backend/.env.example) to configure your private environment. Confirm the database name in `MONGODB_URI`, Atlas network access and account permissions. Keep credentials out of commands, logs and source control.
+
+```sh
+node database/shema.js --check
+```
+
+The default command and `--check` are read-only. The checker disables Mongoose's automatic collection and index creation for its own process. A fresh cluster will report missing indexes and exit with code 1.
+
+After reviewing the target and missing indexes, use an account with index creation privileges to apply and verify them.
+
+```sh
+node database/shema.js --apply
+node database/shema.js --check
+```
+
+Expect **43 indexes across 13 collections**. MongoDB creates 13 built-in `_id` indexes. The other 30 come from Mongoose. The `created` column counts explicit builds only. The checker leaves extra indexes intact, reports incompatible definitions with a nonzero exit code, and never drops indexes, changes validators or seeds data. The existing `npm run indexes` runs a separate creation-only utility.
+
+Before a build, check for duplicates on unique keys and review key order, text weights, sparse and partial filters, and expiry settings. Schedule builds outside peak traffic. Enabling the OTP expiry index lets MongoDB delete expired challenges. **Never add a TTL index to stock reservations.** The cleanup worker must release inventory and reverse coupon usage first.
+
+### Inspect and apply validators
+
+Test on staging first. Save the existing validator, level and action for rollback. Applying `collMod` replaces a collection's current rule. It leaves existing records in place, so check for incompatible documents before enforcing rejection.
+
+**Compass and Atlas** — Open the collection's validation settings and paste only that collection's object from [validators.json](backend/database/validators.json), including its outer `$jsonSchema` key. Start with strict validation and the warning action. Restrict access to validation logs because they may contain document details.
+
+**mongosh** — Start an authenticated shell from `backend/`. Confirm the intended database with `db.getName()`. This example inspects the current rule and counts incompatible variants without printing product records.
+
+```js
+const rules = JSON.parse(require('fs').readFileSync('database/validators.json', 'utf8'))
+const name = 'product_variants'
+const previous = db.getCollectionInfos({ name })[0].options
+printjson(previous)
+db.getCollection(name).countDocuments({ $nor: [rules[name]] })
+```
+
+With `collMod` permission, apply one collection at a time.
+
+```js
+db.runCommand({
+  collMod: name,
+  validator: rules[name],
+  validationLevel: 'strict',
+  validationAction: 'warn'
+})
+```
+
+Inspect the saved rule with `db.getCollectionInfos({ name })[0].options`. After checking historical records and testing writes, repeat with `validationAction: 'error'` to reject invalid writes. For rollback, restore the saved validator and settings. Use `{}` if the collection previously had no validator.
+
+#### What the validators enforce
+
+The native rules check stored BSON and reject unknown fields that Mongoose strict mode may discard on input. They use the BSON `number` alias with `multipleOf: 1` and bounds for integer fields. MongoDB measures string length in code points, while JavaScript counts UTF-16 code units.
+
+Historical currency formats remain readable. Document validation alone cannot distinguish a legacy record from a new one, compare snapshots across updates, validate category ancestry or references, derive SKU keys, compare stock fields or verify transaction totals. Keep those checks in application code. Mongoose also handles setters, defaults, projections, timestamps and hooks. Indexes enforce uniqueness, and the API enforces authorization.
+
+### Database change checklist
+
+**Keep claimed coupon codes stable.** Renaming a code can prevent cancellation from releasing stock. Review the [audit findings](docs/schema.md#audit-findings-and-seed-exceptions) before changing existing data.
+
+- [ ] Trace model changes through shared fields, hooks, controllers, services, seeds and jobs.
+- [ ] Update the [schema reference](docs/schema.md), including the diagram, field paths, defaults, constraints, examples and index purposes.
+- [ ] Align native rules with stored BSON, including nested arrays, maps, metadata, conditional fields and legacy records.
+- [ ] Parse the JSON and test valid and invalid documents. Exercise application writes and demo seeding on a disposable replica set.
+- [ ] Check indexes before and after additive changes. Review new index types, compound text keys and conflicts before planning a migration.
+- [ ] Verify startup, OTP expiry, reservation release, payment replay and vote changes before rollout.
 
 ---
 

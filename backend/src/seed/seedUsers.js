@@ -2,7 +2,7 @@ import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { hashPassword, matchesPassword, needsRehash } from '../services/password.js';
 
-// Public sandbox fixtures from agents/credentials.md. Hash before persistence.
+// Public sandbox fixtures listed in the root README. Hash before persistence.
 export const demoUsers = env.DEMO_MODE ? [
   { name: 'Demo Customer', role: 'CUSTOMER', email: 'customer@vento.demo', password: 'VentoCust@2026' },
   { name: 'Demo Staff', role: 'STAFF', email: 'staff@vento.demo', password: 'VentoStaff@2026' },

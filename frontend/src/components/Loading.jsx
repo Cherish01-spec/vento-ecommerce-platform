@@ -111,6 +111,31 @@ export function RouteSkeleton() {
   const { pathname } = useLocation();
   const [, page, id] = pathname.split('/');
   let body;
+  if (page.toLowerCase() === 'creator') return (
+    <main className="creator-page" aria-label="Loading creator" aria-busy="true">
+      <div className="wrap creator-frame">
+        <div className="creator-stage">
+          <div className="creator-intro load-stack">
+            <Skeleton width="82%" height="clamp(2.5rem, 8vw, 8rem)" />
+            <Skeleton height="5rem" />
+            <Row><Skeleton height="46px" /><Skeleton height="46px" /></Row>
+          </div>
+          <div className="pass-stage">
+            <div className="creator-pass">
+              <Row><Skeleton width="52px" height="52px" /><Skeleton width="30%" /></Row>
+              <Row><Skeleton width="55%" height="5rem" /><Skeleton width="33%" height="6rem" /></Row>
+              <Skeleton width="55%" height="2rem" />
+            </div>
+          </div>
+        </div>
+        <div className="creator-panels">
+          {[0, 1, 2].map(i => <div className="creator-panel load-stack" key={i}>
+            <Skeleton width="56%" /><Skeleton height="7rem" />
+          </div>)}
+        </div>
+      </div>
+    </main>
+  );
   if (page === 'products') return <main className="wrap product-detail" aria-busy="true">
     <div className="back-link"><Skeleton width="9rem" /></div>
     <ProductSkeleton />

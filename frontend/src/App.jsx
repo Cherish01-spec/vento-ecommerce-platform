@@ -10,7 +10,8 @@ import { Home } from './catalog/Home';
 import { useCatalogData } from './catalog/data';
 import { Failure } from './catalog/Products';
 import { useAuth } from './AuthContext';
-import { Navbar, AccessHeader, Footer, StoreStatus } from './components/Shell';
+import { Navbar, AccessHeader, Footer, StoreStatus, CreatorMenuLinks } from './components/Shell';
+import { creator } from './config/creator';
 import { RouteSkeleton, CartSkeleton } from './components/Loading';
 import { Modal, Skeleton, Spinner } from './components/ui';
 import { useHealth } from './useHealth';
@@ -23,6 +24,7 @@ function lazyPage(load, name) {
   });
 }
 
+const Creator = lazy(() => withProgress(import('./pages/Creator')));
 const SignInFlow = lazyPage(() => import('./auth/SignInFlow'), 'SignInFlow');
 const accessFormPage = () => import('./auth/AccessForm');
 const credentialsPage = () => import('./auth/DemoCredentials');
@@ -107,7 +109,9 @@ export default function App() {
     // Fetch the matched form alongside its lazy parent.
     if (pathname === '/login' || pathname === '/register') accessFormPage().catch(() => {});
     if (pathname === '/demo-credentials') credentialsPage().catch(() => {});
-    document.title = 'Vento — ' + pageTitle(pathname, query);
+    document.title = /^\/creator\/?$/i.test(pathname)
+      ? `Creator — ${creator.displayName} | Vento`
+      : 'Vento — ' + pageTitle(pathname, query);
   }, [pathname, query]);
   const access = /^\/(login|register|verify-otp|demo-credentials)\/?$/i.test(pathname);
   const categories = useCatalogData(access ? null : 'categories');
@@ -155,6 +159,7 @@ export default function App() {
       <Suspense fallback={<RouteSkeleton />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/creator" element={<Creator />} />
           <Route path="/catalog" element={<Catalog categories={categories} />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
           <Route path="/products/:slug/reviews" element={<ProductReviewsPage />} />
@@ -254,6 +259,7 @@ export default function App() {
                   <Link className="list-item" to="/cart" onClick={() => open(null)}>Cart <ArrowRight /></Link>
                   <button type="button" className="list-item" onClick={() => open('Categories')}>Categories <ArrowRight /></button>
                   <button type="button" className="list-item" onClick={() => open('About Vento')}>About Vento <ArrowRight /></button>
+                  <CreatorMenuLinks close={() => open(null)} />
                 </div>
               </div>
             )}

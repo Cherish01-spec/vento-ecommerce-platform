@@ -980,9 +980,7 @@ model-viewer { pointer-events: auto; --progress-bar-height: 0; }
     grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
     gap: 10px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--face) 92%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: var(--face);
     border-top: 1px solid var(--border-subtle);
     box-shadow: 0 -8px 24px var(--shade);
   }
